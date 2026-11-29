@@ -16,6 +16,42 @@ IResult response = await FindUserAsync(id)                 // Task<User?>
 
 Requires .NET 11 (C# 15).
 
+## Installing
+
+The packages are published to GitHub Packages, which needs a sign-in even for public packages.
+Create a GitHub personal access token with the `read:packages` scope, then add a `nuget.config`
+next to your solution:
+
+```xml
+<configuration>
+  <packageSources>
+    <add key="github-pminderhoud" value="https://nuget.pkg.github.com/PMinderhoud/index.json" />
+  </packageSources>
+  <packageSourceCredentials>
+    <github-pminderhoud>
+      <add key="Username" value="YOUR_GITHUB_USERNAME" />
+      <add key="ClearTextPassword" value="%GITHUB_PACKAGES_TOKEN%" />
+    </github-pminderhoud>
+  </packageSourceCredentials>
+</configuration>
+```
+
+Set the `GITHUB_PACKAGES_TOKEN` environment variable to the token, and keep it out of source control. Then:
+
+```bash
+dotnet add package Railway
+dotnet add package Railway.AspNetCore
+```
+
+## Releasing
+
+Push a version tag; the Publish workflow builds, tests and pushes both packages with that version:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 ## Packages
 
 | Package | What it holds |

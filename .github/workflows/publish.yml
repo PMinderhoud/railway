@@ -1,0 +1,44 @@
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Version from tag
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Restore
+        run: dotnet restore Railway.slnx
+
+      - name: Build
+        run: dotnet build Railway.slnx --configuration Release --no-restore -p:Version=$VERSION
+
+      - name: Test
+        run: dotnet test Railway.slnx --configuration Release --no-build
+
+      - name: Pack
+        run: dotnet pack Railway.slnx --configuration Release --no-build -p:Version=$VERSION --output artifacts
+
+      - name: Check that the package ships the analyzer
+        run: unzip -l "artifacts/Railway.$VERSION.nupkg" | grep -q "analyzers/dotnet/cs/Railway.Generators.dll"
+
+      - name: Push to GitHub Packages
+        run: >
+          dotnet nuget push "artifacts/*.nupkg"
+          --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+          --api-key "${{ secrets.GITHUB_TOKEN }}"
+          --skip-duplicate
