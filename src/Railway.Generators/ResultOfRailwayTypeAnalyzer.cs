@@ -23,7 +23,8 @@ public sealed class ResultOfRailwayTypeAnalyzer : DiagnosticAnalyzer
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "In a Result<Error>, Result<Ok<T>> or Result<Result<T>>, the implicit conversion from the value type wins over the union's own conversion, so an Error becomes a success. Use Result<T> with a domain type, or Result for steps without a value.");
+        description: "In a Result<Error>, Result<Ok<T>> or Result<Result<T>>, the implicit conversion from the value type wins over the union's own conversion, so an Error becomes a success. Use Result<T> with a domain type, or Result for steps without a value.",
+        helpLinkUri: "https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP002.md");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

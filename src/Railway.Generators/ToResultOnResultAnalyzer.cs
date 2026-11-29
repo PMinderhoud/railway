@@ -22,7 +22,8 @@ public sealed class ToResultOnResultAnalyzer : DiagnosticAnalyzer
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Calling the general ToResult<T>(this T) on a Result, Ok or Error wraps it a second time. Return an Ok or Error directly, or use the value as it is.");
+        description: "Calling the general ToResult<T>(this T) on a Result, Ok or Error wraps it a second time. Return an Ok or Error directly, or use the value as it is.",
+        helpLinkUri: "https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP001.md");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

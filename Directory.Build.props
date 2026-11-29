@@ -8,6 +8,7 @@
     <RepositoryUrl>https://github.com/PMinderhoud/railway</RepositoryUrl>
     <PackageProjectUrl>https://github.com/PMinderhoud/railway</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/PMinderhoud/railway/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <Version>0.1.0</Version>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>

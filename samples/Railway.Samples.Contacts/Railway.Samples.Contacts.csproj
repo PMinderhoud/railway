@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    A small Minimal API that uses Railway the way an app would. CI builds it with the rest of the
+    solution, so the code the docs point to keeps compiling as the library changes.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- A warning here, from the compiler or the Railway analyzers, means the docs' example drifted: fail the build. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Railway.AspNetCore\Railway.AspNetCore.csproj" />
+    <!-- The analyzers, as a package reference to Railway would bring them. -->
+    <ProjectReference Include="..\..\src\Railway.Generators\Railway.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

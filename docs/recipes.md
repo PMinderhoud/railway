@@ -1,0 +1,195 @@
+# Recipes
+
+Short, complete answers to "how do I…". Each recipe uses only what the library offers today.
+
+- [Validate input and report every invalid field](#validate-input-and-report-every-invalid-field)
+- [Turn a missing record into a 404](#turn-a-missing-record-into-a-404)
+- [Fall back when something is missing](#fall-back-when-something-is-missing)
+- [Retry transient errors](#retry-transient-errors)
+- [Wrap code that throws](#wrap-code-that-throws)
+- [Map a concurrency conflict to ConflictError](#map-a-concurrency-conflict-to-conflicterror)
+- [Run independent lookups in parallel](#run-independent-lookups-in-parallel)
+- [Import a batch and keep the good rows](#import-a-batch-and-keep-the-good-rows)
+- [Log errors without handling them](#log-errors-without-handling-them)
+- [Move a method from exceptions to results](#move-a-method-from-exceptions-to-results)
+- [Fail fast at startup](#fail-fast-at-startup)
+
+## Validate input and report every invalid field
+
+Check each field on its own, then join them with `Result.CombineAll`: every error is collected and
+merged into one `ValidationError`.
+
+```csharp
+public static Result<NewUser> Validate(CreateUser input) =>
+    Result.CombineAll(
+            Required(input.Name, "name"),
+            ValidEmail(input.Email),
+            InRange(input.Age, "age", 18, 120))
+        .Map((name, email, age) => new NewUser(name, email, age));
+
+private static Result<string> Required(string? value, string field) =>
+    string.IsNullOrWhiteSpace(value)
+        ? new Result<string>(new ValidationError(field, $"{field} is required"))
+        : value.Trim();
+
+private static Result<int> InRange(int value, string field, int min, int max) =>
+    value >= min && value <= max
+        ? value
+        : new Result<int>(new ValidationError(field, $"{field} must be between {min} and {max}"));
+```
+
+Over HTTP this becomes one 400 response listing every field. For the email check, see the
+[contacts sample](../samples/Railway.Samples.Contacts/Contacts.cs).
+
+## Turn a missing record into a 404
+
+Let the repository decide what "missing" means, with `ToResult(error)`:
+
+```csharp
+public async Task<Result<Order>> FindAsync(Guid id, CancellationToken cancellationToken) =>
+    (await db.Orders.FindAsync([id], cancellationToken))
+        .ToResult(new NotFoundError("Order", id));
+```
+
+Every caller gets the same `NotFoundError`, and an endpoint that ends with `ToHttpResult()` answers 404.
+
+## Fall back when something is missing
+
+`Recover` with a typed parameter recovers from one error type; every other error passes through:
+
+```csharp
+Result<Settings> settings = LoadSettings(userId)
+    .Recover((NotFoundError _) => Settings.Default);
+```
+
+When the fallback is itself a step that can fail, return its result:
+
+```csharp
+Task<Result<Product>> product = cache.FindAsync(id)
+    .RecoverAsync((NotFoundError _) => database.FindAsync(id));
+```
+
+For a plain value at the end instead of a result, use `ValueOr(Settings.Default)`.
+
+## Retry transient errors
+
+`Result.RetryAsync` retries only while `IsTransient` is true, and honours `RetryAfter` when the error
+has one:
+
+```csharp
+var rates = await Result.RetryAsync(
+    ct => exchangeRates.GetAsync("EUR", ct),
+    new RetryOptions { MaxAttempts = 4 },
+    cancellationToken);
+```
+
+`NotFoundError`, `ValidationError` and the other final errors return at once: retrying cannot change
+them. See [Retrying](methods.md#retrying) for the options.
+
+## Wrap code that throws
+
+Put `Result.Try` around code you do not own, and say which exceptions mean what:
+
+```csharp
+Task<Result<Invoice>> invoice = Result.TryAsync(
+    () => billingClient.GetInvoiceAsync(id),
+    ex => ex switch
+    {
+        HttpRequestException { StatusCode: HttpStatusCode.NotFound } => new NotFoundError("Invoice", id),
+        HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => new RateLimitedError(),
+        TimeoutException => new TimeoutError(),
+        _ => new UnexpectedError(ex),
+    });
+```
+
+Cancellation is never caught, so a cancelled request still stops the chain.
+
+## Map a concurrency conflict to ConflictError
+
+```csharp
+public Task<Result> SaveAsync(CancellationToken cancellationToken) =>
+    Result.TryAsync(
+            () => db.SaveChangesAsync(cancellationToken),
+            ex => ex is DbUpdateConcurrencyException
+                ? new ConflictError("Someone else changed this record; reload and try again")
+                : new UnexpectedError(ex))
+        .WithoutValue();
+```
+
+`SaveChangesAsync` returns the number of rows, so `TryAsync` gives a `Result<int>`; `WithoutValue()`
+keeps only success or failure.
+
+## Run independent lookups in parallel
+
+`Result.CombineAsync` starts every lookup at once and joins the results; the first error wins:
+
+```csharp
+var dashboard = await Result.CombineAsync(
+        users.FindAsync(userId),
+        orders.RecentAsync(userId),
+        notifications.UnreadAsync(userId))
+    .Map((user, recent, unread) => new Dashboard(user, recent, unread));
+```
+
+Do not use it with one `DbContext` for all three: a `DbContext` does not allow parallel queries. Chain
+`BindAsync` or `CombineAsync(x => …)` instead, which run one after another.
+
+## Import a batch and keep the good rows
+
+`Partition` splits the outcome into values and errors, so one bad row does not stop the rest:
+
+```csharp
+var (imported, failed) = rows.Select(ImportRow).Partition();
+
+foreach (var error in failed)
+    logger.LogWarning("Row skipped: {Code} {Message}", error.Code, error.Message);
+```
+
+## Log errors without handling them
+
+`TapError` runs on the red track and passes the error on unchanged:
+
+```csharp
+return await orders.CreateAsync(command)
+    .TapError(error => logger.LogWarning("Order not created: {Code}", error.Code))
+    .ToHttpCreated(order => $"/orders/{order.Id}");
+```
+
+## Move a method from exceptions to results
+
+Before: callers have to know which exceptions to catch.
+
+```csharp
+public Order Cancel(Guid id)
+{
+    var order = db.Orders.Find(id) ?? throw new KeyNotFoundException($"Order {id}");
+    if (order.IsShipped)
+        throw new InvalidOperationException("Order has already shipped");
+    order.Cancel();
+    return order;
+}
+```
+
+After: the signature says it can fail, and each failure has a type.
+
+```csharp
+public Result<Order> Cancel(Guid id) =>
+    db.Orders.Find(id)
+        .ToResult(new NotFoundError("Order", id))
+        .Ensure(order => !order.IsShipped, new BusinessRuleError("order.already_shipped", "Order has already shipped"))
+        .Tap(order => order.Cancel());
+```
+
+Keep exceptions for bugs. Where a caller cannot handle a failure, it can still leave the railway with
+`ValueOrThrow("reason")`.
+
+## Fail fast at startup
+
+Configuration that must be valid for the app to run is the place where a failure is a bug:
+
+```csharp
+var settings = AppSettings.Load(builder.Configuration)       // Result<AppSettings>
+    .ValueOrThrow("The app cannot start without valid settings");
+```
+
+The `ResultException` keeps the `Error`, so the startup log shows exactly what was wrong.
