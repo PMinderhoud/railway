@@ -6,8 +6,13 @@ public static class ToResultExtensions
     extension<T>(T value)
     {
         /// <summary>Wraps a value in <see cref="Ok{T}"/>.</summary>
-        /// <remarks>Analyzer ROP001 warns when <typeparamref name="T"/> is already a result, an <c>Ok</c> or an <see cref="Error"/>.</remarks>
-        public Result<T> ToResult() => new(new Ok<T>(value));
+        /// <remarks>
+        /// A null value is kept as a success: on a <c>string?</c> or an <c>int?</c> this returns a
+        /// <c>Result&lt;string?&gt;</c> or <c>Result&lt;int?&gt;</c>. To turn null into an error, pass one:
+        /// <c>ToResult(error)</c>. Analyzer ROP001 warns when <typeparamref name="T"/> is already a
+        /// result, an <c>Ok</c> or an <see cref="Error"/>.
+        /// </remarks>
+        public Result<T> ToResult() => new Ok<T>(value);
     }
 
     extension<T>(Result<T> result)
@@ -37,20 +42,22 @@ public static class ToResultExtensions
     extension<T>(T? value) where T : class
     {
         /// <summary>Wraps a value in <see cref="Ok{T}"/>, or returns <paramref name="errorIfNull"/> when it is null.</summary>
+        /// <remarks>To keep null as a successful value instead, call <c>ToResult()</c> without an error: it returns a <c>Result&lt;T?&gt;</c>.</remarks>
         public Result<T> ToResult(Error errorIfNull)
         {
             ArgumentNullException.ThrowIfNull(errorIfNull);
-            return value is null ? new Result<T>(errorIfNull) : new Result<T>(new Ok<T>(value));
+            return value is null ? errorIfNull : new Ok<T>(value);
         }
     }
 
     extension<T>(T? value) where T : struct
     {
         /// <summary>Wraps a value in <see cref="Ok{T}"/>, or returns <paramref name="errorIfNull"/> when it has no value.</summary>
+        /// <remarks>To keep a missing value as a success instead, call <c>ToResult()</c> without an error: it returns a <c>Result&lt;T?&gt;</c>.</remarks>
         public Result<T> ToResult(Error errorIfNull)
         {
             ArgumentNullException.ThrowIfNull(errorIfNull);
-            return value is { } v ? new Result<T>(new Ok<T>(v)) : new Result<T>(errorIfNull);
+            return value is { } v ? new Ok<T>(v) : errorIfNull;
         }
     }
 
