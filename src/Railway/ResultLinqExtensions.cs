@@ -6,18 +6,20 @@ namespace Railway;
 /// </summary>
 public static class ResultLinqExtensions
 {
-    /// <summary>Alias for <c>Map</c>.</summary>
-    public static Result<U> Select<T, U>(this Result<T> source, Func<T, U> selector) => source.Map(selector);
-
-    /// <summary>Alias for <c>Bind</c>.</summary>
-    public static Result<U> SelectMany<T, U>(this Result<T> source, Func<T, Result<U>> selector) => source.Bind(selector);
-
-    /// <summary>The overload query syntax uses for several <c>from</c> clauses.</summary>
-    public static Result<V> SelectMany<T, U, V>(
-        this Result<T> source, Func<T, Result<U>> bind, Func<T, U, V> project)
+    extension<T>(Result<T> source)
     {
-        ArgumentNullException.ThrowIfNull(bind);
-        ArgumentNullException.ThrowIfNull(project);
-        return source.Bind(t => bind(t).Map(u => project(t, u)));
+        /// <summary>Alias for <c>Map</c>.</summary>
+        public Result<U> Select<U>(Func<T, U> selector) => source.Map(selector);
+
+        /// <summary>Alias for <c>Bind</c>.</summary>
+        public Result<U> SelectMany<U>(Func<T, Result<U>> selector) => source.Bind(selector);
+
+        /// <summary>The overload query syntax uses for several <c>from</c> clauses.</summary>
+        public Result<V> SelectMany<U, V>(Func<T, Result<U>> bind, Func<T, U, V> project)
+        {
+            ArgumentNullException.ThrowIfNull(bind);
+            ArgumentNullException.ThrowIfNull(project);
+            return source.Bind(t => bind(t).Map(u => project(t, u)));
+        }
     }
 }

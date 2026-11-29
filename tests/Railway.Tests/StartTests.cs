@@ -76,4 +76,29 @@ public class StartTests
         await Assert.ThrowsAsync<TaskCanceledException>(() =>
             Result.TryAsync(() => Task.FromCanceled(new CancellationToken(true))));
     }
+
+    [Fact]
+    public void ToResult_without_an_error_keeps_null_reference_as_success()
+    {
+        string? missing = null;
+        Result<string?> result = missing.ToResult();
+        Assert.True(result.IsOk);
+        Assert.Null(R.Value(result));
+    }
+
+    [Fact]
+    public void ToResult_without_an_error_keeps_a_missing_value_type_as_success()
+    {
+        int? missing = null;
+        Result<int?> result = missing.ToResult();
+        Assert.True(result.IsOk);
+        Assert.Null(R.Value(result));
+    }
+
+    [Fact]
+    public async Task ToResult_without_an_error_on_an_async_lookup_keeps_null()
+    {
+        Result<User?> result = (await Task.FromResult<User?>(null)).ToResult();
+        Assert.True(result.IsOk);
+    }
 }

@@ -38,24 +38,36 @@ public sealed class ToResultOnResultAnalyzer : DiagnosticAnalyzer
         var invocation = (IInvocationOperation)context.Operation;
         var method = invocation.TargetMethod;
 
-        if (method.Name != "ToResult" || !IsGeneralToResult(method.OriginalDefinition))
+        if (method.Name != "ToResult" || !IsDeclaredInToResultExtensions(method))
             return;
 
-        if (method.TypeArguments.Length != 1 || !RailwayTypes.IsRailwayType(method.TypeArguments[0]))
+        // Judge by what the call produces, which is the same for classic extension methods and
+        // C# 14 extension blocks: a Result<X> whose X is itself a Railway type got wrapped twice.
+        if (method.ReturnType is not INamedTypeSymbol returned
+            || !RailwayTypes.IsGenericResult(returned)
+            || !RailwayTypes.IsRailwayType(returned.TypeArguments[0]))
+        {
             return;
+        }
 
         context.ReportDiagnostic(Diagnostic.Create(
             Rule,
             invocation.Syntax.GetLocation(),
-            method.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
+            returned.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
     }
 
-    /// <summary>True for <c>Railway.ToResultExtensions.ToResult&lt;T&gt;(this T value)</c>.</summary>
-    private static bool IsGeneralToResult(IMethodSymbol method) =>
-        method.IsExtensionMethod
-        && method.TypeParameters.Length == 1
-        && method.Parameters.Length == 1
-        && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, method.TypeParameters[0])
-        && method.ContainingType is { Name: "ToResultExtensions" } containing
-        && RailwayTypes.IsRailwayNamespace(containing.ContainingNamespace);
+    /// <summary>
+    /// True for a member of <c>Railway.ToResultExtensions</c>, directly or inside one of its
+    /// extension blocks.
+    /// </summary>
+    private static bool IsDeclaredInToResultExtensions(IMethodSymbol method)
+    {
+        for (INamedTypeSymbol? type = method.ContainingType; type is not null; type = type.ContainingType)
+        {
+            if (type.Name == "ToResultExtensions" && RailwayTypes.IsRailwayNamespace(type.ContainingNamespace))
+                return true;
+        }
+
+        return false;
+    }
 }

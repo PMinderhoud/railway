@@ -113,4 +113,14 @@ public class ChainTests
 
         Assert.Same(Boom, R.Error(result));
     }
+
+    [Fact]
+    public void IsOk_and_IsError_tell_the_track()
+    {
+        Assert.True(R.Ok(1).IsOk);
+        Assert.False(R.Ok(1).IsError);
+        Assert.True(R.Fail<int>(Boom).IsError);
+        Assert.True(Result.Success.IsOk);
+        Assert.True(R.Fail(Boom).IsError);
+    }
 }
