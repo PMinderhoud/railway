@@ -72,11 +72,13 @@ internal sealed class Arity
         ? "(ok.Value, next.Value)"
         : "(" + string.Join(", ", Enumerable.Range(1, N).Select(i => "ok.Value.Item" + i)) + ", next.Value)";
 
+    /// <summary>The extension block header for a receiver, such as <c>extension&lt;T1, T2&gt;(Result&lt;(T1, T2)&gt; source)</c>.</summary>
+    public string Block(string receiver) => "extension" + Generic() + "(" + receiver + " source)";
+
     public string Fill(string template) => template
         .Replace("__SRC__", Source)
-        .Replace("__G_U__", Generic("U"))
-        .Replace("__G_TOUT__", Generic("TOut"))
-        .Replace("__G__", Generic())
+        .Replace("__MG_U__", "<U>")
+        .Replace("__MG_TOUT__", "<TOut>")
         .Replace("__FN_U__", Func("U"))
         .Replace("__FN_RU__", Func("Result<U>"))
         .Replace("__FN_R__", Func("Result"))
@@ -117,37 +119,51 @@ internal static class PipelineSource
             var a = new Arity(n);
             bool canCombine = n >= 1 && n < ResultOverloadsGenerator.MaxArity;
 
-            foreach (var template in Templates.Sync)
-                sb.Append(a.Fill(template));
+            // Block 1: the result itself is the receiver.
+            var members = new List<string>();
+            members.AddRange(Templates.Sync);
             if (canCombine)
-                sb.Append(a.Fill(Templates.Combine));
+                members.Add(Templates.Combine);
             if (n <= 1)
-                sb.Append(a.Fill(Templates.MapError));
+                members.Add(Templates.MapError);
             if (n == 1)
-                sb.Append(a.Fill(Templates.WithoutValue));
-
-            foreach (var template in Templates.Async)
-                sb.Append(a.Fill(template));
+                members.Add(Templates.WithoutValue);
+            members.AddRange(Templates.Async);
             if (canCombine)
-                sb.Append(a.Fill(Templates.CombineAsync));
+                members.Add(Templates.CombineAsync);
+            AppendBlock(sb, a, a.Block(a.Source), members);
 
-            foreach (var template in Templates.TaskSync)
-                sb.Append(a.Fill(template));
+            // Block 2: a task of the result is the receiver, so async chains await once.
+            members = new List<string>();
+            members.AddRange(Templates.TaskSync);
             if (canCombine)
-                sb.Append(a.Fill(Templates.TaskCombine));
+                members.Add(Templates.TaskCombine);
             if (n <= 1)
-                sb.Append(a.Fill(Templates.TaskMapError));
+                members.Add(Templates.TaskMapError);
             if (n == 1)
-                sb.Append(a.Fill(Templates.TaskWithoutValue));
-
-            foreach (var template in Templates.TaskAsync)
-                sb.Append(a.Fill(template));
+                members.Add(Templates.TaskWithoutValue);
+            members.AddRange(Templates.TaskAsync);
             if (canCombine)
-                sb.Append(a.Fill(Templates.TaskCombineAsync));
+                members.Add(Templates.TaskCombineAsync);
+            AppendBlock(sb, a, a.Block("Task<" + a.Source + ">"), members);
         }
 
         sb.AppendLine("}");
         return sb.ToString();
+    }
+
+    private static void AppendBlock(StringBuilder sb, Arity a, string header, IEnumerable<string> members)
+    {
+        sb.AppendLine("    " + header);
+        sb.AppendLine("    {");
+        foreach (var member in members)
+        {
+            foreach (var line in a.Fill(member).Replace("\r\n", "\n").Split('\n'))
+                sb.AppendLine(line.Length == 0 ? "" : "    " + line);
+        }
+
+        sb.AppendLine("    }");
+        sb.AppendLine();
     }
 }
 

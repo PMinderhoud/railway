@@ -23,16 +23,41 @@ public class AnalyzerTests
         }
         """;
 
+    // The same stand-ins, with ToResult declared in C# 14 extension blocks as the library does.
+    private const string ExtensionBlockStubs = """
+        namespace Railway
+        {
+            public class Error { }
+            public class NotFoundError : Error { }
+            public class Ok<T> { }
+            public struct Result<T> { }
+            public struct Result { }
+
+            public static class ToResultExtensions
+            {
+                extension<T>(T value)
+                {
+                    public Result<T> ToResult() => default;
+                }
+
+                extension<T>(Result<T> result)
+                {
+                    public Result<T> ToResult() => result;
+                }
+            }
+        }
+        """;
+
     private static Task VerifyAsync(string source) => VerifyAsync<ToResultOnResultAnalyzer>(source);
 
-    private static Task VerifyAsync<TAnalyzer>(string source)
+    private static Task VerifyAsync<TAnalyzer>(string source, string stubs = Stubs)
         where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new()
     {
         var test = new CSharpAnalyzerTest<TAnalyzer, DefaultVerifier>
         {
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
         };
-        test.TestState.Sources.Add(Stubs);
+        test.TestState.Sources.Add(stubs);
         test.TestState.Sources.Add(source);
         return test.RunAsync();
     }
@@ -97,4 +122,16 @@ public class AnalyzerTests
         using Railway;
         class C { List<{|ROP002:Result<Result<int>>|}> Items = new(); }
         """);
+
+    [Fact]
+    public Task Rop001_warns_with_extension_block_syntax() => VerifyAsync<ToResultOnResultAnalyzer>("""
+        using Railway;
+        class C { void M(NotFoundError e) { var r = {|ROP001:e.ToResult()|}; } }
+        """, ExtensionBlockStubs);
+
+    [Fact]
+    public Task Rop001_no_warning_with_extension_block_syntax_for_a_result() => VerifyAsync<ToResultOnResultAnalyzer>("""
+        using Railway;
+        class C { void M(Result<int> r) { var same = r.ToResult(); } }
+        """, ExtensionBlockStubs);
 }
