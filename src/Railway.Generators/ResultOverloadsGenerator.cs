@@ -83,6 +83,7 @@ internal sealed class Arity
         .Replace("__FN_RU__", Func("Result<U>"))
         .Replace("__FN_R__", Func("Result"))
         .Replace("__FN_BOOL__", Func("bool"))
+        .Replace("__FN_ERR__", Func("Error"))
         .Replace("__FN_TOUT__", Func("TOut"))
         .Replace("__FN_TU__", Func("Task<U>"))
         .Replace("__FN_TRU__", Func("Task<Result<U>>"))
@@ -125,9 +126,21 @@ internal static class PipelineSource
             if (canCombine)
                 members.Add(Templates.Combine);
             if (n <= 1)
+            {
                 members.Add(Templates.MapError);
+                members.Add(Templates.TapError);
+                members.Add(Templates.TapErrorAsync);
+                members.Add(Templates.Recover);
+                members.Add(Templates.RecoverAsync);
+            }
+            if (n == 0)
+                members.Add(Templates.ThrowIfError);
             if (n == 1)
+            {
                 members.Add(Templates.WithoutValue);
+                members.Add(Templates.ValueOr);
+                members.Add(Templates.ValueOrThrow);
+            }
             members.AddRange(Templates.Async);
             if (canCombine)
                 members.Add(Templates.CombineAsync);
@@ -139,9 +152,21 @@ internal static class PipelineSource
             if (canCombine)
                 members.Add(Templates.TaskCombine);
             if (n <= 1)
+            {
                 members.Add(Templates.TaskMapError);
+                members.Add(Templates.TaskTapError);
+                members.Add(Templates.TaskTapErrorAsync);
+                members.Add(Templates.TaskRecover);
+                members.Add(Templates.TaskRecoverAsync);
+            }
+            if (n == 0)
+                members.Add(Templates.TaskThrowIfError);
             if (n == 1)
+            {
                 members.Add(Templates.TaskWithoutValue);
+                members.Add(Templates.TaskValueOr);
+                members.Add(Templates.TaskValueOrThrow);
+            }
             members.AddRange(Templates.TaskAsync);
             if (canCombine)
                 members.Add(Templates.TaskCombineAsync);

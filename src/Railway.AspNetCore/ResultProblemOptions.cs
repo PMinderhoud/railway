@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Railway.AspNetCore;
 
 /// <summary>
-/// Maps error types to HTTP status codes for <see cref="ErrorHttpExtensions.ToProblem"/>.
+/// Maps error types to HTTP status codes for <see cref="ErrorHttpExtensions.ToHttpProblem"/>.
 /// The most specific registration wins: the lookup walks from the error's own type up through its
 /// base types, so a subclass of a standard error gets that error's status unless it is registered itself.
 /// </summary>

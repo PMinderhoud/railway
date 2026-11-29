@@ -75,21 +75,26 @@ public sealed class ErrorResult : IResult
 /// <summary>Turns errors into HTTP responses.</summary>
 public static class ErrorHttpExtensions
 {
-    /// <summary>A ProblemDetails response for this error, with the status from <see cref="ResultProblemOptions"/>.</summary>
-    public static IResult ToProblem(this Error error) => new ErrorResult(error);
+    extension(Error error)
+    {
+        /// <summary>A ProblemDetails response for this error, with the status from <see cref="ResultProblemOptions"/>.</summary>
+        public IResult ToHttpProblem() => new ErrorResult(error);
+    }
 }
 
 /// <summary>Registers the error-to-status mappings.</summary>
 public static class ResultProblemServiceCollectionExtensions
 {
-    /// <summary>Registers <see cref="ResultProblemOptions"/>, starting from the standard mappings.</summary>
-    public static IServiceCollection AddResultProblems(
-        this IServiceCollection services, Action<ResultProblemOptions>? configure = null)
+    extension(IServiceCollection services)
     {
-        ArgumentNullException.ThrowIfNull(services);
-        var builder = services.AddOptions<ResultProblemOptions>();
-        if (configure is not null)
-            builder.Configure(configure);
-        return services;
+        /// <summary>Registers <see cref="ResultProblemOptions"/>, starting from the standard mappings.</summary>
+        public IServiceCollection AddResultProblems(Action<ResultProblemOptions>? configure = null)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            var builder = services.AddOptions<ResultProblemOptions>();
+            if (configure is not null)
+                builder.Configure(configure);
+            return services;
+        }
     }
 }

@@ -55,6 +55,28 @@ public class CombineTests
     }
 
     [Fact]
+    public void Ensure_unpacks_the_tuple_for_the_error_factory()
+    {
+        var result = R.Ok("Ada")
+            .Combine(name => R.Ok(name.Length))
+            .Ensure((name, length) => length > 5, (name, length) => new ValidationError("name", $"{name} has {length} letters"));
+
+        var error = Assert.IsType<ValidationError>(R.Error(result));
+        Assert.Equal("Ada has 3 letters", error.Fields["name"][0]);
+    }
+
+    [Fact]
+    public void Switch_unpacks_the_tuple()
+    {
+        string seen = "";
+        R.Ok("Ada")
+            .Combine(name => R.Ok(name.Length))
+            .Switch((name, length) => seen = $"{name}:{length}", e => seen = e.Code);
+
+        Assert.Equal("Ada:3", seen);
+    }
+
+    [Fact]
     public void Tuple_overloads_work_up_to_seven_values()
     {
         var result = R.Ok(1)
