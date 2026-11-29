@@ -29,8 +29,8 @@ jobs:
 
       - name: Check that the package ships the analyzer
         run: |
-          unzip -l artifacts/Railway.*.nupkg
-          unzip -l artifacts/Railway.*.nupkg | grep -q "analyzers/dotnet/cs/Railway.Generators.dll"
+          unzip -l artifacts/Railway.0.1.0.nupkg
+          unzip -l artifacts/Railway.0.1.0.nupkg | grep -q "analyzers/dotnet/cs/Railway.Generators.dll"
 
       - uses: actions/upload-artifact@v4
         with:
