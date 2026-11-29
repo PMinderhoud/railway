@@ -41,7 +41,7 @@ public sealed class ToResultOnResultAnalyzer : DiagnosticAnalyzer
         if (method.Name != "ToResult" || !IsGeneralToResult(method.OriginalDefinition))
             return;
 
-        if (method.TypeArguments.Length != 1 || !IsRailwayType(method.TypeArguments[0]))
+        if (method.TypeArguments.Length != 1 || !RailwayTypes.IsRailwayType(method.TypeArguments[0]))
             return;
 
         context.ReportDiagnostic(Diagnostic.Create(
@@ -57,26 +57,5 @@ public sealed class ToResultOnResultAnalyzer : DiagnosticAnalyzer
         && method.Parameters.Length == 1
         && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, method.TypeParameters[0])
         && method.ContainingType is { Name: "ToResultExtensions" } containing
-        && IsRailwayNamespace(containing.ContainingNamespace);
-
-    /// <summary>Result, Result&lt;T&gt;, Ok, Ok&lt;T&gt;, Error or any type deriving from Error.</summary>
-    private static bool IsRailwayType(ITypeSymbol type)
-    {
-        if (type is not INamedTypeSymbol named)
-            return false;
-
-        if (IsRailwayNamespace(named.ContainingNamespace) && named.Name is "Result" or "Ok")
-            return true;
-
-        for (INamedTypeSymbol? t = named; t is not null; t = t.BaseType)
-        {
-            if (t.Name == "Error" && IsRailwayNamespace(t.ContainingNamespace))
-                return true;
-        }
-
-        return false;
-    }
-
-    private static bool IsRailwayNamespace(INamespaceSymbol? ns) =>
-        ns is { Name: "Railway" } && ns.ContainingNamespace is { IsGlobalNamespace: true };
+        && RailwayTypes.IsRailwayNamespace(containing.ContainingNamespace);
 }

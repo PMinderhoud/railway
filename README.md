@@ -20,7 +20,7 @@ Requires .NET 11 (C# 15).
 
 | Package | What it holds |
 | --- | --- |
-| `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, all chain methods, the source generator for tuple overloads, analyzer ROP001 |
+| `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, all chain methods, the source generator for tuple overloads, analyzers ROP001 and ROP002 |
 | `Railway.AspNetCore` | `error.ToProblem()`, `AddResultProblems()` for configurable status codes |
 
 ## The types
@@ -65,7 +65,7 @@ Result<int> Parse(string text)
 }
 ```
 
-Avoid `Result<Error>`: there an `Error` converts as the value, onto the green track. Conversions from
+Avoid `Result<Error>` (analyzer ROP002 warns): there an `Error` converts as the value, onto the green track. Conversions from
 an interface type never apply (a C# rule); use `ToResult()` for those.
 
 Every method also exists as `…Async` (the function you pass is async) and on `Task<Result<T>>`, so an
@@ -110,10 +110,12 @@ builder.Services.AddResultProblems(options =>
 The most specific registration wins; an error that derives directly from `Error` maps to 500 and its
 message is hidden from the client.
 
-## Analyzer
+## Analyzers
 
-**ROP001** warns when `ToResult()` would wrap something that already is a `Result`, an `Ok` or an
-`Error`.
+| Rule | Warns when |
+| --- | --- |
+| **ROP001** | `ToResult()` would wrap something that already is a `Result`, an `Ok` or an `Error` |
+| **ROP002** | a `Result<T>` holds an `Error`, an `Ok` or another `Result` as its value, such as `Result<Error>`: an `Error` assigned to it would land on the green track |
 
 ## Building
 

@@ -23,9 +23,12 @@ public class AnalyzerTests
         }
         """;
 
-    private static Task VerifyAsync(string source)
+    private static Task VerifyAsync(string source) => VerifyAsync<ToResultOnResultAnalyzer>(source);
+
+    private static Task VerifyAsync<TAnalyzer>(string source)
+        where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new()
     {
-        var test = new CSharpAnalyzerTest<ToResultOnResultAnalyzer, DefaultVerifier>
+        var test = new CSharpAnalyzerTest<TAnalyzer, DefaultVerifier>
         {
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
         };
@@ -62,5 +65,36 @@ public class AnalyzerTests
     public Task No_warning_for_a_bare_type_parameter() => VerifyAsync("""
         using Railway;
         class C { void M<T>(T value) { var r = value.ToResult(); } }
+        """);
+
+    [Fact]
+    public Task Rop002_no_warning_for_a_domain_value() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using Railway;
+        class C { Result<int> M() => default; }
+        """);
+
+    [Fact]
+    public Task Rop002_warns_for_a_result_of_Error() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using Railway;
+        class C { {|ROP002:Result<Error>|} M() => default; }
+        """);
+
+    [Fact]
+    public Task Rop002_warns_for_a_result_of_an_error_subclass() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using Railway;
+        class C { void M() { {|ROP002:Result<NotFoundError>|} r = default; } }
+        """);
+
+    [Fact]
+    public Task Rop002_warns_for_a_result_of_Ok() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using Railway;
+        class C { void M({|ROP002:Result<Ok<int>>|} r) { } }
+        """);
+
+    [Fact]
+    public Task Rop002_warns_inside_another_generic() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using System.Collections.Generic;
+        using Railway;
+        class C { List<{|ROP002:Result<Result<int>>|}> Items = new(); }
         """);
 }

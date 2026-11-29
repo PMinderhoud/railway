@@ -6,3 +6,4 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 ROP001  | Usage    | Warning  | ToResultOnResultAnalyzer
+ROP002  | Usage    | Warning  | ResultOfRailwayTypeAnalyzer
