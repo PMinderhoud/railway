@@ -100,4 +100,47 @@ public class HttpResultTests
         Assert.Equal(204, noContentStatus);
         Assert.Equal(403, problemStatus);
     }
+
+    [Fact]
+    public async Task ToHttpResult_with_your_own_response_for_the_value()
+    {
+        var (status, _, response) = await ExecuteAsync(
+            Ok(new OrderDto(7, "Book")).ToHttpResult(order => Results.Redirect($"/orders/{order.Id}")));
+
+        Assert.Equal(302, status);
+        Assert.Equal("/orders/7", response.Headers.Location.ToString());
+    }
+
+    [Fact]
+    public async Task ToHttpResult_with_your_own_response_gives_the_problem_on_an_error()
+    {
+        bool called = false;
+        var (status, _, _) = await ExecuteAsync(
+            Fail<OrderDto>(new NotFoundError("Order", 7)).ToHttpResult(o => { called = true; return Results.Ok(); }));
+
+        Assert.Equal(404, status);
+        Assert.False(called);
+    }
+
+    [Fact]
+    public async Task ToHttpResult_with_your_own_response_for_a_result_without_a_value()
+    {
+        var (accepted, _, _) = await ExecuteAsync(Result.Success.ToHttpResult(() => Results.Accepted()));
+        var (problem, _, _) = await ExecuteAsync(new Result(new ConflictError()).ToHttpResult(() => Results.Accepted()));
+
+        Assert.Equal(202, accepted);
+        Assert.Equal(409, problem);
+    }
+
+    [Fact]
+    public async Task ToHttpResult_with_your_own_response_on_an_async_chain()
+    {
+        var (withValue, _, _) = await ExecuteAsync(
+            await Task.FromResult(Ok(1)).ToHttpResult(x => Results.Accepted($"/jobs/{x}")));
+        var (withoutValue, _, _) = await ExecuteAsync(
+            await Task.FromResult(Result.Success).ToHttpResult(() => Results.Accepted()));
+
+        Assert.Equal(202, withValue);
+        Assert.Equal(202, withoutValue);
+    }
 }
