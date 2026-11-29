@@ -16,6 +16,12 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   for `Map`, `Bind`, `Ensure`, `Match`, `Combine` and `Recover`.
 - `Result.RetryAsync` with `RetryOptions`: runs a step again while it fails with a transient error,
   with backoff, jitter, the error's own `RetryAfter`, and cancellation.
+- `Result.TimeoutAsync`: gives a step a time limit and turns an overrun into a `TimeoutError`, so with
+  `RetryAsync` every attempt gets its own limit. The caller's own cancellation still propagates.
+- Typed `MapError`, `TapError` and `TapErrorAsync`: `MapError((TimeoutError e) => …)` acts on that
+  error type only, the same way `Recover` already did.
+- `ToHttpResult(value => …)` and `ToHttpResult(() => …)`: your own success response, such as a file,
+  a redirect or 202 Accepted, with the standard problem response on an error.
 - Both packages are marked AOT compatible; the problem response no longer needs reflection-based JSON
   when `AddProblemDetails()` was not called.
 

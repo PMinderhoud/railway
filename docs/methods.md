@@ -19,6 +19,7 @@ Every method below runs only on the track it is for and passes the other track t
 | Turn a list into one result | [`Sequence` / `Traverse`](lists.md) |
 | Write a long chain as steps | [`from … in … select`](#query-syntax) |
 | Retry a step while it fails with a transient error | [`Result.RetryAsync`](#retrying) |
+| Give a step a time limit | [`Result.TimeoutAsync`](#time-limits) |
 | End an endpoint | [`ToHttpResult` / `ToHttpCreated`](aspnetcore.md) |
 
 ## Map and Bind
@@ -52,6 +53,7 @@ Side effects without changing anything: `Tap` on the green track, `TapError` on 
 ```csharp
 .Tap(order => logger.LogInformation("Created order {Id}", order.Id))
 .TapError(error => logger.LogWarning("Order failed: {Code}", error.Code))
+.TapError((UnexpectedError e) => logger.LogError(e.Exception, "Order broke"))   // only this error type
 ```
 
 ## MapError and Recover
@@ -60,14 +62,17 @@ Side effects without changing anything: `Tap` on the green track, `TapError` on 
 getting back onto the green track:
 
 ```csharp
-.MapError(error => error is TimeoutError ? new UnavailableError() : error)
+.MapError(error => new UnavailableError(message: error.Message))
+.MapError((TimeoutError _) => new UnavailableError())   // only for this error type; others pass through
 
-.Recover((NotFoundError _) => DefaultSettings)       // only for this error type; others pass through
+.Recover((NotFoundError _) => DefaultSettings)          // only for this error type; others pass through
 .Recover(error => cache.TryGet(id, out var hit) ? hit : error)
 ```
 
-A typed lambda parameter, such as `(NotFoundError _) => …`, recovers from that error type and its
-subclasses only.
+A typed lambda parameter, such as `(NotFoundError _) => …`, acts on that error type and its subclasses
+only. It works the same for `MapError`, `Recover`, `TapError` and their `Async` forms. Write the type on
+the parameter, not as `MapError<NotFoundError>(…)`: explicit type arguments would also need the
+value type, a C# rule for extension methods.
 
 ## Combine
 
@@ -165,3 +170,20 @@ Result<Invoice> invoice = await Result.RetryAsync(
   `.BindAsync(order => Result.RetryAsync(ct => payments.ChargeAsync(order, ct)))`.
 - **The 30-second cap suits a request**, where nobody waits longer. For background work, such as a
   queue consumer, allow more: `new RetryOptions { MaxAttempts = 5, MaxDelay = TimeSpan.FromMinutes(2) }`.
+
+## Time limits
+
+`Result.TimeoutAsync` gives a step a time limit and turns an overrun into a `TimeoutError`. That error
+is transient, so inside `RetryAsync` every attempt gets its own limit:
+
+```csharp
+var rates = await Result.RetryAsync(
+    ct => Result.TimeoutAsync(t => exchangeRates.GetAsync("EUR", t), TimeSpan.FromSeconds(2), ct),
+    cancellationToken: cancellationToken);
+```
+
+- **The step gets a token** that combines the limit and your own token. Pass it on to the database,
+  HttpClient and so on: a step that ignores it runs to its end.
+- **Only the limit becomes an error.** When your own token is cancelled, the
+  `OperationCanceledException` keeps propagating, as everywhere in Railway.
+- **`timeProvider`** replaces the clock in tests.

@@ -22,6 +22,8 @@ chain directly:
 | `Result<T>.ToHttpResult()` | 200 OK with the value | problem response |
 | `Result.ToHttpResult()` | 204 No Content | problem response |
 | `Result<T>.ToHttpCreated(value => location)` | 201 Created with the value and a Location header | problem response |
+| `Result<T>.ToHttpResult(value => …)` | your own response for the value | problem response |
+| `Result.ToHttpResult(() => …)` | your own response, such as 202 Accepted | problem response |
 
 ```csharp
 app.MapGet("/orders/{id:guid}", (Guid id, OrderService orders) =>
@@ -29,15 +31,15 @@ app.MapGet("/orders/{id:guid}", (Guid id, OrderService orders) =>
 
 app.MapPost("/orders", (CreateOrder command, OrderService orders) =>
     orders.CreateAsync(command).ToHttpCreated(order => $"/orders/{order.Id}"));
+
+app.MapGet("/orders/{id:guid}/export", (Guid id, OrderService orders) =>
+    orders.ExportAsync(id).ToHttpResult(file => Results.File(file.Content, "text/csv", file.Name)));
 ```
 
-For any other response, use `Match` and `error.ToHttpProblem()`:
+For a different response on the red track as well, use `Match` and `error.ToHttpProblem()` yourself.
 
-```csharp
-orders.ExportAsync(id).Match(
-    file  => Results.File(file.Content, "text/csv", file.Name),
-    error => error.ToHttpProblem());
-```
+With native AOT, the values you return must be in your app's `JsonSerializerContext`, as for every
+minimal API endpoint. The problem response itself needs nothing extra.
 
 ## The problem response
 
