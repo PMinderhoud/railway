@@ -282,6 +282,19 @@ internal static class Templates
                 return source.Value is Error error ? new __SRC__(map(error)) : source;
             }
 
+            /// <summary>
+            /// Changes the error only when it is a <typeparamref name="TError"/>; every other error passes through
+            /// unchanged. Name the type on the lambda parameter: <c>MapError((DbUpdateError e) => new ConflictError())</c>.
+            /// </summary>
+            /// <typeparam name="TError">The error type to change, including its subclasses.</typeparam>
+            /// <param name="map">Turns a <typeparamref name="TError"/> into another error.</param>
+            /// <returns>This result with the new error, or unchanged on the green track or when the error does not match.</returns>
+            public __SRC__ MapError<TError>(Func<TError, Error> map) where TError : Error
+            {
+                ArgumentNullException.ThrowIfNull(map);
+                return source.Value is TError error ? new __SRC__(map(error)) : source;
+            }
+
         """;
 
     public const string TapError =
@@ -293,6 +306,21 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(tap);
                 if (source.Value is Error error)
+                    tap(error);
+                return source;
+            }
+
+            /// <summary>
+            /// Does something with the error only when it is a <typeparamref name="TError"/>, such as logging only
+            /// unexpected errors: <c>TapError((UnexpectedError e) => …)</c>.
+            /// </summary>
+            /// <typeparam name="TError">The error type to act on, including its subclasses.</typeparam>
+            /// <param name="tap">The side effect for a <typeparamref name="TError"/>.</param>
+            /// <returns>This result, unchanged.</returns>
+            public __SRC__ TapError<TError>(Action<TError> tap) where TError : Error
+            {
+                ArgumentNullException.ThrowIfNull(tap);
+                if (source.Value is TError error)
                     tap(error);
                 return source;
             }
@@ -367,6 +395,18 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(tap);
                 if (source.Value is Error error)
+                    await tap(error).ConfigureAwait(false);
+                return source;
+            }
+
+            /// <summary>Does something async with the error only when it is a <typeparamref name="TError"/>: <c>TapErrorAsync((UnexpectedError e) => …)</c>.</summary>
+            /// <typeparam name="TError">The error type to act on, including its subclasses.</typeparam>
+            /// <param name="tap">The side effect for a <typeparamref name="TError"/>. It is awaited.</param>
+            /// <returns>This result, unchanged.</returns>
+            public async Task<__SRC__> TapErrorAsync<TError>(Func<TError, Task> tap) where TError : Error
+            {
+                ArgumentNullException.ThrowIfNull(tap);
+                if (source.Value is TError error)
                     await tap(error).ConfigureAwait(false);
                 return source;
             }
@@ -666,6 +706,13 @@ internal static class Templates
             public async Task<__SRC__> MapError(Func<Error, Error> map) =>
                 (await source.ConfigureAwait(false)).MapError(map);
 
+            /// <summary>Changes the error only when it is a <typeparamref name="TError"/>. Works on an async chain: awaits it first.</summary>
+            /// <typeparam name="TError">The error type to change, including its subclasses.</typeparam>
+            /// <param name="map">Turns a <typeparamref name="TError"/> into another error.</param>
+            /// <returns>This result with the new error, or unchanged on the green track or when the error does not match.</returns>
+            public async Task<__SRC__> MapError<TError>(Func<TError, Error> map) where TError : Error =>
+                (await source.ConfigureAwait(false)).MapError(map);
+
         """;
 
     public const string TaskTapError =
@@ -674,6 +721,13 @@ internal static class Templates
             /// <param name="tap">The side effect for the error, such as logging it.</param>
             /// <returns>This result, unchanged.</returns>
             public async Task<__SRC__> TapError(Action<Error> tap) =>
+                (await source.ConfigureAwait(false)).TapError(tap);
+
+            /// <summary>Does something with the error only when it is a <typeparamref name="TError"/>. Works on an async chain: awaits it first.</summary>
+            /// <typeparam name="TError">The error type to act on, including its subclasses.</typeparam>
+            /// <param name="tap">The side effect for a <typeparamref name="TError"/>.</param>
+            /// <returns>This result, unchanged.</returns>
+            public async Task<__SRC__> TapError<TError>(Action<TError> tap) where TError : Error =>
                 (await source.ConfigureAwait(false)).TapError(tap);
 
         """;
@@ -718,6 +772,13 @@ internal static class Templates
             /// <param name="tap">The side effect for the error, such as logging it. It is awaited.</param>
             /// <returns>This result, unchanged.</returns>
             public async Task<__SRC__> TapErrorAsync(Func<Error, Task> tap) =>
+                await (await source.ConfigureAwait(false)).TapErrorAsync(tap).ConfigureAwait(false);
+
+            /// <summary>Does something async with the error only when it is a <typeparamref name="TError"/>. Works on an async chain: awaits it first.</summary>
+            /// <typeparam name="TError">The error type to act on, including its subclasses.</typeparam>
+            /// <param name="tap">The side effect for a <typeparamref name="TError"/>. It is awaited.</param>
+            /// <returns>This result, unchanged.</returns>
+            public async Task<__SRC__> TapErrorAsync<TError>(Func<TError, Task> tap) where TError : Error =>
                 await (await source.ConfigureAwait(false)).TapErrorAsync(tap).ConfigureAwait(false);
 
         """;
