@@ -57,6 +57,6 @@ public class GeneratorTests
         var options = new CSharpParseOptions(LanguageVersion.Preview);
         var tree = Run("Railway").GeneratedTrees.Single(t => t.FilePath.EndsWith("Railway.Pipeline.g.cs"));
         var reparsed = CSharpSyntaxTree.ParseText(tree.ToString(), options);
-        Assert.Empty(reparsed.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.DoesNotContain(reparsed.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
     }
 }
