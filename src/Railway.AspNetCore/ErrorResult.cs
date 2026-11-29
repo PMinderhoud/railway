@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,10 +69,31 @@ public sealed class ErrorResult : IResult
         }
 
         await httpContext.Response.WriteAsJsonAsync(
-            problem, problem.GetType(), (JsonSerializerOptions?)null, "application/problem+json",
+            problem, ProblemTypeInfo(services, problem.GetType()), "application/problem+json",
             httpContext.RequestAborted).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The JSON contract for the problem, without reflection, so it works with native AOT: the app's own
+    /// JSON options when they know the type (so fields added through Customize use the app's contracts),
+    /// otherwise the library's source-generated one.
+    /// </summary>
+    private static JsonTypeInfo ProblemTypeInfo(IServiceProvider? services, Type type)
+    {
+        var appOptions = services?.GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value.SerializerOptions;
+        if (appOptions?.TypeInfoResolver is not null && appOptions.TryGetTypeInfo(type, out var appTypeInfo))
+            return appTypeInfo;
+        return ProblemJsonContext.Default.GetTypeInfo(type)
+            ?? throw new InvalidOperationException($"No JSON contract for {type}.");
+    }
 }
+
+/// <summary>Source-generated JSON contracts for the problem responses, for native AOT.</summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(ProblemDetails))]
+[JsonSerializable(typeof(HttpValidationProblemDetails))]
+[JsonSerializable(typeof(string))]
+internal sealed partial class ProblemJsonContext : JsonSerializerContext;
 
 /// <summary>Turns errors into HTTP responses.</summary>
 public static class ErrorHttpExtensions
