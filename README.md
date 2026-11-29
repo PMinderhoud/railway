@@ -85,9 +85,7 @@ public union Result(Ok, Error);         // a step without a value; Result.Succes
 | Get a plain value at the end | `Match`, or `ValueOr(fallback)` / `ValueOr(e => …)` |
 | End with side effects only | `Switch` |
 | Fail hard where an error is a bug (startup, tests) | `ValueOrThrow("reason")` / `ThrowIfError("reason")`; for your own exception `ValueOr(e => throw …)` |
-| Process a list, all or nothing | `Sequence` / `Traverse` |
-| Validate a list and show every error | `SequenceAll` / `TraverseAll` |
-| Process a batch, keep the good ones | `Partition` |
+| Turn a list into one result | `Sequence` / `Traverse` and their variants, see [Lists](#lists) |
 | Write a long chain as steps | `from … in … select` |
 
 A method that returns `Result<T>` can return a plain value, an `Ok<T>` or any `Error`; each lands on
@@ -105,12 +103,40 @@ Result<int> Parse(string text)
 Avoid `Result<Error>` (analyzer ROP002 warns): there an `Error` converts as the value, onto the green track. Conversions from
 an interface type never apply (a C# rule); use `ToResult()` for those.
 
-Every method also exists as `…Async` (the function you pass is async) and on `Task<Result<T>>`, so an
+`Map`, `Bind`, `Tap`, `TapError`, `Ensure`, `Recover`, `Combine`, `Match` and `Switch` also exist as
+`…Async`, for when the function you pass is async. Every chain method, including `MapError`,
+`WithoutValue`, `ValueOr`, `ValueOrThrow` and `ThrowIfError`, also works on a `Task<Result<T>>`, so an
 async chain awaits once at the end.
 
 When a result holds a tuple of 2 to 7 values, `Map`, `Bind`, `Tap`, `Ensure`, `Match`, `Switch` and `Combine`
 unpack it: `(user, address) => …`. These overloads are produced by a source generator in
 `src/Railway.Generators`; never write them by hand.
+
+### Lists
+
+What you start with picks the row; how errors should be handled picks the column:
+
+| You have… | Stop at the first error | Collect every error | Keep both sides |
+| --- | --- | --- | --- |
+| a list of results | `Sequence()` | `SequenceAll()` | `Partition()` |
+| a list of values and a step that can fail | `Traverse(step)` | `TraverseAll(step)` | `Select(step).Partition()` |
+
+`Traverse(step)` is `Select(step).Sequence()` in one call: it runs the step on each item and stops at
+the first error, so later items are not processed. The `All` variants process every item; validation
+errors are merged into one `ValidationError`, any other mix becomes an `AggregateError`.
+`Partition` is the only one that does not return a `Result`: it gives the values and the errors
+side by side, for a batch that keeps the good ones.
+
+The outcome is one ordinary `Result<IReadOnlyList<T>>`, so the chain just continues. They do not
+chain with each other: `Traverse` already did what `Sequence` would do.
+
+```csharp
+Result<OrderDto> order = FindOrder(id)
+    .Bind(order => order.Lines.TraverseAll(ValidateLine))   // every invalid line, in one ValidationError
+    .Map(lines => new OrderDto(id, lines));
+```
+
+`TraverseAsync` and `TraverseAllAsync` await the items one at a time, which is safe for a DbContext.
 
 ## Standard errors
 
