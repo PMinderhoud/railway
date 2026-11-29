@@ -53,6 +53,21 @@ public union Result(Ok, Error);         // a step without a value; Result.Succes
 | Process a batch, keep the good ones | `Partition` |
 | Write a long chain as steps | `from … in … select` |
 
+A method that returns `Result<T>` can return a plain value, an `Ok<T>` or any `Error`; each lands on
+the right track:
+
+```csharp
+Result<int> Parse(string text)
+{
+    if (!int.TryParse(text, out var number))
+        return new ValidationError("number", "Not a number");   // red track
+    return number;                                              // green track
+}
+```
+
+Avoid `Result<Error>`: there an `Error` converts as the value, onto the green track. Conversions from
+an interface type never apply (a C# rule); use `ToResult()` for those.
+
 Every method also exists as `…Async` (the function you pass is async) and on `Task<Result<T>>`, so an
 async chain awaits once at the end.
 

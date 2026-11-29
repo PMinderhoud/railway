@@ -53,11 +53,13 @@ public class ConversionTests
         Assert.Equal(7, R.Value(result));
     }
 
-    // Documents the edge case: in a Result<Error>, which track does an Error take?
+    // Documents the edge case: in a Result<Error>, the implicit conversion from T wins over the
+    // union's own conversion, so an Error becomes the value on the green track. Avoid Result<Error>.
     [Fact]
-    public void In_a_result_of_Error_an_error_takes_the_red_track()
+    public void In_a_result_of_Error_an_error_becomes_the_value()
     {
         Result<Error> result = new ConflictError();
-        Assert.IsType<ConflictError>(result.Value);
+        var ok = Assert.IsType<Ok<Error>>(result.Value);
+        Assert.IsType<ConflictError>(ok.Value);
     }
 }
