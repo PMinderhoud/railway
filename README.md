@@ -86,7 +86,7 @@ public union Result(Ok, Error);         // a step without a value; Result.Succes
 | End with side effects only | `Switch` |
 | Fail hard where an error is a bug (startup, tests) | `ValueOrThrow("reason")` / `ThrowIfError("reason")`; for your own exception `ValueOr(e => throw …)` |
 | Process a list, all or nothing | `Sequence` / `Traverse` |
-| Validate a list and show every error | `SequenceAll` |
+| Validate a list and show every error | `SequenceAll` / `TraverseAll` |
 | Process a batch, keep the good ones | `Partition` |
 | Write a long chain as steps | `from … in … select` |
 

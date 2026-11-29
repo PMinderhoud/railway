@@ -117,6 +117,29 @@ public static class ResultCollectionExtensions
 
             return new Result<IReadOnlyList<U>>(new Ok<IReadOnlyList<U>>(values));
         }
+
+        /// <summary>
+        /// Like <c>Traverse</c>, but processes every item and collects every error, such as validating
+        /// each line of an order. Validation errors are merged into one <see cref="ValidationError"/>;
+        /// other mixes become an <see cref="AggregateError"/>.
+        /// </summary>
+        public Result<IReadOnlyList<U>> TraverseAll<U>(Func<T, Result<U>> func)
+        {
+            ArgumentNullException.ThrowIfNull(items);
+            ArgumentNullException.ThrowIfNull(func);
+            return items.Select(func).SequenceAll();
+        }
+
+        /// <summary>Like <c>TraverseAsync</c>, but processes every item and collects every error, awaiting each in turn.</summary>
+        public async Task<Result<IReadOnlyList<U>>> TraverseAllAsync<U>(Func<T, Task<Result<U>>> func)
+        {
+            ArgumentNullException.ThrowIfNull(items);
+            ArgumentNullException.ThrowIfNull(func);
+            var results = new List<Result<U>>();
+            foreach (var item in items)
+                results.Add(await func(item).ConfigureAwait(false));
+            return results.SequenceAll();
+        }
     }
 
     extension(IEnumerable<Result> results)
