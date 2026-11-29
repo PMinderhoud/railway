@@ -23,7 +23,7 @@ public union Result<T>(Ok<T>, Error)
     /// <c>return value;</c>. An <see cref="Error"/> still goes to the red track through the union's
     /// own conversion. Not applied for interface types: a C# rule. Use <c>ToResult()</c> there.
     /// </summary>
-    public static implicit operator Result<T>(T value) => new(new Ok<T>(value));
+    public static implicit operator Result<T>(T value) => new Ok<T>(value);
 }
 
 /// <summary>
