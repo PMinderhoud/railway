@@ -34,6 +34,34 @@ public class NoValueTests
     }
 
     [Fact]
+    public void Ensure_with_an_error_factory_on_a_result_without_a_value()
+    {
+        var result = Result.Success.Ensure(() => false, () => new ForbiddenError("nope"));
+        Assert.Equal("nope", R.Error(result).Message);
+    }
+
+    [Fact]
+    public void TapError_and_Switch_on_a_result_without_a_value()
+    {
+        var seen = new List<string>();
+        var failed = R.Fail(new ConflictError()).TapError(e => seen.Add($"tap {e.Code}"));
+        failed.Switch(() => seen.Add("ok"), e => seen.Add($"switch {e.Code}"));
+        Result.Success.Switch(() => seen.Add("ok"), e => seen.Add("wrong"));
+
+        Assert.Equal(new[] { "tap conflict", "switch conflict", "ok" }, seen);
+    }
+
+    [Fact]
+    public void Recover_on_a_result_without_a_value()
+    {
+        var recovered = R.Fail(new ConflictError()).Recover((ConflictError e) => Result.Success);
+        Assert.Equal("ok", recovered.Match(() => "ok", e => e.Code));
+
+        var kept = R.Fail(new ForbiddenError()).Recover((ConflictError e) => Result.Success);
+        Assert.Equal("forbidden", kept.Match(() => "ok", e => e.Code));
+    }
+
+    [Fact]
     public void WithoutValue_keeps_success_or_failure()
     {
         Assert.Equal("ok", R.Ok(1).WithoutValue().Match(() => "ok", e => e.Code));

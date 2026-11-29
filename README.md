@@ -77,13 +77,16 @@ public union Result(Ok, Error);         // a step without a value; Result.Succes
 | Wrap third-party code that throws | `Result.Try` / `Result.TryAsync` (never catches cancellation) |
 | Transform the value | `Map` |
 | Run a step that can fail | `Bind` |
-| Check a rule | `Ensure` |
-| Log or raise an event | `Tap` |
+| Check a rule | `Ensure` (pass `x => new …Error(…)` to build the error from the value, only when the rule fails) |
+| Log or raise an event | `Tap` (green track) / `TapError` (red track) |
 | Join independent results | `Result.Combine` / `Result.CombineAll` / `Result.CombineAsync` |
 | Add a value and keep the previous one | `r.Combine(x => …)` |
 | Change the error | `MapError` |
+| Get back from an error, such as a fallback | `Recover` (`Recover((NotFoundError e) => …)` for one error type) |
 | Drop the value | `WithoutValue` |
-| Get a plain value at the end | `Match` |
+| Get a plain value at the end | `Match`, or `ValueOr(fallback)` / `ValueOr(e => …)` |
+| End with side effects only | `Switch` |
+| Fail hard where an error is a bug (startup, tests) | `ValueOrThrow("reason")` / `ThrowIfError("reason")`; for your own exception `ValueOr(e => throw …)` |
 | Process a list, all or nothing | `Sequence` / `Traverse` |
 | Validate a list and show every error | `SequenceAll` |
 | Process a batch, keep the good ones | `Partition` |
@@ -107,7 +110,7 @@ an interface type never apply (a C# rule); use `ToResult()` for those.
 Every method also exists as `…Async` (the function you pass is async) and on `Task<Result<T>>`, so an
 async chain awaits once at the end.
 
-When a result holds a tuple of 2 to 7 values, `Map`, `Bind`, `Tap`, `Ensure`, `Match` and `Combine`
+When a result holds a tuple of 2 to 7 values, `Map`, `Bind`, `Tap`, `Ensure`, `Match`, `Switch` and `Combine`
 unpack it: `(user, address) => …`. These overloads are produced by a source generator in
 `src/Railway.Generators`; never write them by hand.
 
