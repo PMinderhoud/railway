@@ -16,7 +16,15 @@ public sealed record class Ok
 /// The outcome of an operation that returns a value: either <see cref="Ok{T}"/> (the green track)
 /// or an <see cref="Error"/> (the red track).
 /// </summary>
-public union Result<T>(Ok<T>, Error);
+public union Result<T>(Ok<T>, Error)
+{
+    /// <summary>
+    /// Puts a plain value on the green track, so a method returning <see cref="Result{T}"/> can
+    /// <c>return value;</c>. An <see cref="Error"/> still goes to the red track through the union's
+    /// own conversion. Not applied for interface types: a C# rule. Use <c>ToResult()</c> there.
+    /// </summary>
+    public static implicit operator Result<T>(T value) => new(new Ok<T>(value));
+}
 
 /// <summary>
 /// The outcome of an operation that returns no value, such as an update or a delete:
