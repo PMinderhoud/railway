@@ -9,9 +9,7 @@ IResult response = await FindUserAsync(id)                 // Task<User?>
     .Ensure(user => user.IsActive, new BusinessRuleError("user.inactive"))
     .Combine(user => FindAddress(user.Id))
     .Map((user, address) => new ProfileDto(user, address))
-    .Match(
-        dto   => Results.Ok(dto),
-        error => error.ToProblem());
+    .ToHttpResult();                                       // 200 with the dto, or a ProblemDetails response
 ```
 
 Requires .NET 11 (C# 15).
@@ -57,7 +55,7 @@ git push origin v0.1.0
 | Package | What it holds |
 | --- | --- |
 | `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, all chain methods, the source generator for tuple overloads, analyzers ROP001 and ROP002 |
-| `Railway.AspNetCore` | `error.ToProblem()`, `AddResultProblems()` for configurable status codes |
+| `Railway.AspNetCore` | `ToHttpResult()` / `ToHttpCreated(…)` to end a chain as a response, `error.ToHttpProblem()`, `AddResultProblems()` for configurable status codes |
 
 ## The types
 
@@ -148,6 +146,22 @@ builder.Services.AddResultProblems(options =>
 
 The most specific registration wins; an error that derives directly from `Error` maps to 500 and its
 message is hidden from the client.
+
+End an endpoint's chain with `ToHttpResult()` or `ToHttpCreated(…)`; on the red track both give the
+problem response from `ToHttpProblem()`:
+
+| Method | Green track |
+| --- | --- |
+| `Result<T>.ToHttpResult()` | 200 OK with the value |
+| `Result.ToHttpResult()` | 204 No Content |
+| `Result<T>.ToHttpCreated(value => location)` | 201 Created with the value and a Location header |
+
+```csharp
+app.MapPost("/orders", (CreateOrder command, OrderService orders) =>
+    orders.CreateAsync(command).ToHttpCreated(order => $"/orders/{order.Id}"));
+```
+
+For any other response, use `Match`.
 
 ## Analyzers
 

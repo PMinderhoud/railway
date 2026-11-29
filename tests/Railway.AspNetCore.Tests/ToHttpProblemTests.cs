@@ -8,7 +8,7 @@ public sealed record class PaymentDeclinedError(string Reason) : BusinessRuleErr
 
 public sealed record class QuotaExceededError(int Limit) : Error("quota", "Quota exceeded");
 
-public class ToProblemTests
+public class ToHttpProblemTests
 {
     private static async Task<(int Status, JsonElement Body, HttpResponse Response)> ExecuteAsync(
         Error error, Action<IServiceCollection>? configure = null)
@@ -19,7 +19,7 @@ public class ToProblemTests
         var context = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
         context.Response.Body = new MemoryStream();
 
-        await error.ToProblem().ExecuteAsync(context);
+        await error.ToHttpProblem().ExecuteAsync(context);
 
         context.Response.Body.Position = 0;
         using var document = await JsonDocument.ParseAsync(context.Response.Body);
