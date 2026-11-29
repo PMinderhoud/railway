@@ -1,0 +1,108 @@
+# Railway
+
+Railway Oriented Programming for C# 15, built on union types. Every step returns a `Result`, and the
+methods move it along one of two tracks, so you never write `if (error) return` after each call.
+
+```csharp
+IResult response = await FindUserAsync(id)                 // Task<User?>
+    .ToResult(new NotFoundError("User", id))
+    .Ensure(user => user.IsActive, new BusinessRuleError("user.inactive"))
+    .Combine(user => FindAddress(user.Id))
+    .Map((user, address) => new ProfileDto(user, address))
+    .Match(
+        dto   => Results.Ok(dto),
+        error => error.ToProblem());
+```
+
+Requires .NET 11 (C# 15).
+
+## Packages
+
+| Package | What it holds |
+| --- | --- |
+| `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, all chain methods, the source generator for tuple overloads, analyzer ROP001 |
+| `Railway.AspNetCore` | `error.ToProblem()`, `AddResultProblems()` for configurable status codes |
+
+## The types
+
+```csharp
+public sealed record class Ok<T>(T Value);
+public record class Error(string Code, string Message);
+
+public union Result<T>(Ok<T>, Error);   // a step with a value
+public union Result(Ok, Error);         // a step without a value; Result.Success
+```
+
+## Methods
+
+| I want to… | Use |
+| --- | --- |
+| Start a chain from a plain value | `ToResult` (`ToResult(error)` turns null into an error) |
+| Wrap third-party code that throws | `Result.Try` / `Result.TryAsync` (never catches cancellation) |
+| Transform the value | `Map` |
+| Run a step that can fail | `Bind` |
+| Check a rule | `Ensure` |
+| Log or raise an event | `Tap` |
+| Join independent results | `Result.Combine` / `Result.CombineAll` / `Result.CombineAsync` |
+| Add a value and keep the previous one | `r.Combine(x => …)` |
+| Change the error | `MapError` |
+| Drop the value | `WithoutValue` |
+| Get a plain value at the end | `Match` |
+| Process a list, all or nothing | `Sequence` / `Traverse` |
+| Validate a list and show every error | `SequenceAll` |
+| Process a batch, keep the good ones | `Partition` |
+| Write a long chain as steps | `from … in … select` |
+
+Every method also exists as `…Async` (the function you pass is async) and on `Task<Result<T>>`, so an
+async chain awaits once at the end.
+
+When a result holds a tuple of 2 to 7 values, `Map`, `Bind`, `Tap`, `Ensure`, `Match` and `Combine`
+unpack it: `(user, address) => …`. These overloads are produced by a source generator in
+`src/Railway.Generators`; never write them by hand.
+
+## Standard errors
+
+| Error | Code | HTTP | Transient |
+| --- | --- | --- | --- |
+| `ValidationError` | `validation` | 400 | |
+| `UnauthorizedError` | `unauthorized` | 401 | |
+| `ForbiddenError` | `forbidden` | 403 | |
+| `NotFoundError` | `not_found` | 404 | |
+| `ConflictError` | `conflict` | 409 | |
+| `BusinessRuleError` | `business_rule` | 422 | |
+| `RateLimitedError` | `rate_limited` | 429 | yes |
+| `UnavailableError` | `unavailable` | 503 | yes |
+| `TimeoutError` | `timeout` | 504 | yes |
+| `UnexpectedError` | `unexpected` | 500 | |
+| `AggregateError` | `multiple` | 400 | when all are |
+
+Derive your own errors from the one that fits best, so they get its status:
+
+```csharp
+public record class PaymentDeclinedError(string Reason) : BusinessRuleError("payment.declined", Reason);
+```
+
+## ASP.NET Core
+
+```csharp
+builder.Services.AddProblemDetails();
+builder.Services.AddResultProblems(options =>
+{
+    options.Map<PaymentDeclinedError>(StatusCodes.Status402PaymentRequired);
+});
+```
+
+The most specific registration wins; an error that derives directly from `Error` maps to 500 and its
+message is hidden from the client.
+
+## Analyzer
+
+**ROP001** warns when `ToResult()` would wrap something that already is a `Result`, an `Ok` or an
+`Error`.
+
+## Building
+
+```bash
+dotnet build Railway.slnx
+dotnet test Railway.slnx
+```

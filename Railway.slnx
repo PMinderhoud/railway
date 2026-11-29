@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Railway/Railway.csproj" />
+    <Project Path="src/Railway.AspNetCore/Railway.AspNetCore.csproj" />
+    <Project Path="src/Railway.Generators/Railway.Generators.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Railway.Tests/Railway.Tests.csproj" />
+    <Project Path="tests/Railway.AspNetCore.Tests/Railway.AspNetCore.Tests.csproj" />
+    <Project Path="tests/Railway.Generators.Tests/Railway.Generators.Tests.csproj" />
+  </Folder>
+</Solution>
