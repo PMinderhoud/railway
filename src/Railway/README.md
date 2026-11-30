@@ -25,9 +25,11 @@ Requires .NET 11 (C# 15).
   `Match`, `Switch`, `ValueOr` and more, each with an `…Async` form and on `Task<Result<T>>`.
 - Standard errors such as `NotFoundError`, `ValidationError` and `BusinessRuleError`, with a stable
   code and a transient flag.
-- List methods: `Sequence`, `Traverse`, `Partition` and their collect-every-error variants.
-- Analyzers [ROP001](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP001.md) and
-  [ROP002](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP002.md), which catch the
+- List methods: `Sequence`, `Traverse`, `Partition`, their collect-every-error variants, and parallel
+  variants with a limit for batches of calls.
+- Analyzers [ROP001](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP001.md),
+  [ROP002](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP002.md) and
+  [ROP003](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP003.md), which catch the
   mistakes that compile but turn a failure into a success.
 
 For web apps, add [Railway.AspNetCore](https://github.com/PMinderhoud/railway/blob/main/docs/aspnetcore.md)

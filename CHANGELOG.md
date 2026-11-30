@@ -20,6 +20,17 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   `RetryAsync` every attempt gets its own limit. The caller's own cancellation still propagates.
 - `Check` / `CheckAsync`: runs a step that can fail, such as a save or a reservation, and keeps the
   current value. Where `Ensure` checks a `bool` rule, `Check` runs a step that returns a `Result`.
+- Analyzer ROP003: warns when a `Result`, or a task of one, is returned and then ignored, so its error
+  would go unnoticed. `_ = …` marks a result that is ignored on purpose.
+- `TraverseParallelAsync`, `TraverseAllParallelAsync` and `PartitionParallelAsync`: run up to a limit of
+  items at the same time, with the values in item order. `TraverseParallelAsync` stops at the first
+  error and cancels the running items.
+- `PartitionAsync`: a batch with an async step that keeps the good ones.
+- `ToHttpAccepted()`: 202 Accepted with the value, optionally with a Location header such as a status
+  endpoint.
+- `ToTypedHttpResult()`, `ToTypedHttpCreated(…)`, `ToTypedHttpAccepted(…)` and
+  `ToTypedHttpResult(value => TypedResults.…)`: the same responses as their untyped forms, typed, so
+  OpenAPI sees the success response and every problem status from `ResultProblemOptions`.
 - `ValueTask` where a chain meets it: `ToResult(error)` and `ToResult()` on a `ValueTask<T?>` lookup
   such as EF Core's `FindAsync`, `ToResult()` on a `ValueTask<Result…>`, and `BindAsync` / `CheckAsync`
   with a step that returns a `ValueTask<Result…>`. An `async` lambda still picks the `Task` form, so
