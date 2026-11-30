@@ -20,6 +20,11 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   `RetryAsync` every attempt gets its own limit. The caller's own cancellation still propagates.
 - `Check` / `CheckAsync`: runs a step that can fail, such as a save or a reservation, and keeps the
   current value. Where `Ensure` checks a `bool` rule, `Check` runs a step that returns a `Result`.
+- `ValueTask` where a chain meets it: `ToResult(error)` and `ToResult()` on a `ValueTask<T?>` lookup
+  such as EF Core's `FindAsync`, `ToResult()` on a `ValueTask<Result…>`, and `BindAsync` / `CheckAsync`
+  with a step that returns a `ValueTask<Result…>`. An `async` lambda still picks the `Task` form, so
+  existing code compiles unchanged.
+- `ToResult()` on a `Task<T>`, which keeps null as a value, next to the existing `ToResult(error)`.
 - Typed `MapError`, `TapError` and `TapErrorAsync`: `MapError((TimeoutError e) => …)` acts on that
   error type only, the same way `Recover` already did.
 - `ToHttpResult(value => …)` and `ToHttpResult(() => …)`: your own success response, such as a file,

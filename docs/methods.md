@@ -160,6 +160,27 @@ string text = await FindUserAsync(id)              // Task<Result<User>>
 `Result.CombineAsync` runs its steps in parallel with `Task.WhenAll`, so all of them run even if one
 fails. A chain of `BindAsync` stops at the first error and does not start the later steps.
 
+### ValueTask
+
+Some APIs return a `ValueTask`, such as EF Core's `FindAsync` and many caches. Railway accepts them
+where a chain meets them, and the chain itself stays on `Task`:
+
+| You have | Use |
+| --- | --- |
+| a `ValueTask<T?>` lookup | `ToResult(error)` turns null into that error; `ToResult()` keeps null as a value |
+| a `ValueTask<Result<T>>` or `ValueTask<Result>` | `ToResult()`, to go on chaining |
+| a step that returns a `ValueTask<Result…>` | `BindAsync(step)` or `CheckAsync(step)` |
+
+```csharp
+var order = await db.Orders.FindAsync(id)          // ValueTask<Order?>
+    .ToResult(new NotFoundError("Order", id))      // Task<Result<Order>>
+    .CheckAsync(order => cache.StoreAsync(order))  // a step that returns a ValueTask<Result>
+    .Map(order => new OrderDto(order));
+```
+
+An `async` lambda picks the `Task` form, so `BindAsync(async x => …)` works as before. To use the
+`ValueTask` form with an `async` lambda, give its return type: `async ValueTask<Result<U>> (x) => …`.
+
 ## Retrying
 
 `Result.RetryAsync` runs a step again while it fails with a transient error (`IsTransient`):

@@ -46,8 +46,8 @@ Over HTTP this becomes one 400 response listing every field. For the email check
 Let the repository decide what "missing" means, with `ToResult(error)`:
 
 ```csharp
-public async Task<Result<Order>> FindAsync(Guid id, CancellationToken cancellationToken) =>
-    (await db.Orders.FindAsync([id], cancellationToken))
+public Task<Result<Order>> FindAsync(Guid id, CancellationToken cancellationToken) =>
+    db.Orders.FindAsync([id], cancellationToken)               // ValueTask<Order?>
         .ToResult(new NotFoundError("Order", id));
 ```
 

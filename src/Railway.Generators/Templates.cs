@@ -377,6 +377,55 @@ internal static class Templates
                 }
             }
 
+            /// <summary>Runs a step that can fail and returns a <see cref="ValueTask{TResult}"/>, and keeps the current value, when on the green track.</summary>
+            /// <param name="check">The step, such as a save, a reservation or an authorization. It is awaited once.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            [global::System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public async Task<__SRC__> CheckAsync(__FN_VTR__ check)
+            {
+                ArgumentNullException.ThrowIfNull(check);
+                switch (source.Value)
+                {
+                    case __OKCASE__:
+                        var outcome = await check(__ARGS__).ConfigureAwait(false);
+                        return outcome.Value switch
+                        {
+                            Ok => source,
+                            Error error => new __SRC__(error),
+                            _ => throw ResultInternal.Empty(),
+                        };
+                    case Error:
+                        return source;
+                    default:
+                        throw ResultInternal.Empty();
+                }
+            }
+
+            /// <summary>Runs a step that can fail and returns a <see cref="ValueTask{TResult}"/>, and keeps the current value, ignoring the step's own value.</summary>
+            /// <typeparam name="U">The step's value, which is not kept.</typeparam>
+            /// <param name="check">The step, such as a call whose answer you do not need. It is awaited once.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            [global::System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public async Task<__SRC__> CheckAsync__MG_U__(__FN_VTRU__ check)
+            {
+                ArgumentNullException.ThrowIfNull(check);
+                switch (source.Value)
+                {
+                    case __OKCASE__:
+                        var outcome = await check(__ARGS__).ConfigureAwait(false);
+                        return outcome.Value switch
+                        {
+                            Ok<U> => source,
+                            Error error => new __SRC__(error),
+                            _ => throw ResultInternal.Empty(),
+                        };
+                    case Error:
+                        return source;
+                    default:
+                        throw ResultInternal.Empty();
+                }
+            }
+
         """;
 
     public const string MapError =
@@ -583,6 +632,50 @@ internal static class Templates
             /// <param name="bind">The next step. It runs only on the green track, and its result, green or red, becomes the result. It is awaited.</param>
             /// <returns>The result of <paramref name="bind"/>, or the same error when already on the red track.</returns>
             public async Task<Result> BindAsync(__FN_TR__ bind)
+            {
+                ArgumentNullException.ThrowIfNull(bind);
+                switch (source.Value)
+                {
+                    case __OKCASE__:
+                        return await bind(__ARGS__).ConfigureAwait(false);
+                    case Error error:
+                        return new Result(error);
+                    default:
+                        throw ResultInternal.Empty();
+                }
+            }
+
+        """,
+        """
+            /// <summary>
+            /// Runs the next step that can fail itself and returns a <see cref="ValueTask{TResult}"/>, when on the
+            /// green track: for APIs such as a cache lookup that often finish without waiting.
+            /// </summary>
+            /// <typeparam name="U">The type of the new value.</typeparam>
+            /// <param name="bind">The next step. It runs only on the green track, and its result, green or red, becomes the result. It is awaited once.</param>
+            /// <returns>The result of <paramref name="bind"/>, or the same error when already on the red track.</returns>
+            [global::System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public async Task<Result<U>> BindAsync__MG_U__(__FN_VTRU__ bind)
+            {
+                ArgumentNullException.ThrowIfNull(bind);
+                switch (source.Value)
+                {
+                    case __OKCASE__:
+                        return await bind(__ARGS__).ConfigureAwait(false);
+                    case Error error:
+                        return new Result<U>(error);
+                    default:
+                        throw ResultInternal.Empty();
+                }
+            }
+
+        """,
+        """
+            /// <summary>Runs the next step that can fail, returns no value and returns a <see cref="ValueTask{TResult}"/>, when on the green track.</summary>
+            /// <param name="bind">The next step. It runs only on the green track, and its result, green or red, becomes the result. It is awaited once.</param>
+            /// <returns>The result of <paramref name="bind"/>, or the same error when already on the red track.</returns>
+            [global::System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public async Task<Result> BindAsync(__FN_VTR__ bind)
             {
                 ArgumentNullException.ThrowIfNull(bind);
                 switch (source.Value)
@@ -838,6 +931,21 @@ internal static class Templates
             public async Task<__SRC__> CheckAsync__MG_U__(__FN_TRU__ check) =>
                 await (await source.ConfigureAwait(false)).CheckAsync(check).ConfigureAwait(false);
 
+            /// <summary>Runs a step that can fail and returns a <see cref="ValueTask{TResult}"/>, and keeps the current value. Works on an async chain: awaits it first.</summary>
+            /// <param name="check">The step, such as a save, a reservation or an authorization. It is awaited once.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            [global::System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public async Task<__SRC__> CheckAsync(__FN_VTR__ check) =>
+                await (await source.ConfigureAwait(false)).CheckAsync(check).ConfigureAwait(false);
+
+            /// <summary>Runs a step that can fail and returns a <see cref="ValueTask{TResult}"/>, and keeps the current value, ignoring the step's own value. Works on an async chain: awaits it first.</summary>
+            /// <typeparam name="U">The step's value, which is not kept.</typeparam>
+            /// <param name="check">The step, such as a call whose answer you do not need. It is awaited once.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            [global::System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public async Task<__SRC__> CheckAsync__MG_U__(__FN_VTRU__ check) =>
+                await (await source.ConfigureAwait(false)).CheckAsync(check).ConfigureAwait(false);
+
         """;
 
     public const string TaskMapError =
@@ -999,6 +1107,25 @@ internal static class Templates
             /// <param name="bind">The next step. It runs only on the green track, and its result, green or red, becomes the result. It is awaited.</param>
             /// <returns>The result of <paramref name="bind"/>, or the same error when already on the red track.</returns>
             public async Task<Result> BindAsync(__FN_TR__ bind) =>
+                await (await source.ConfigureAwait(false)).BindAsync(bind).ConfigureAwait(false);
+
+        """,
+        """
+            /// <summary>Runs the next step that can fail itself and returns a <see cref="ValueTask{TResult}"/>. Works on an async chain: awaits it first.</summary>
+            /// <typeparam name="U">The type of the new value.</typeparam>
+            /// <param name="bind">The next step. It runs only on the green track, and its result, green or red, becomes the result. It is awaited once.</param>
+            /// <returns>The result of <paramref name="bind"/>, or the same error when already on the red track.</returns>
+            [global::System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public async Task<Result<U>> BindAsync__MG_U__(__FN_VTRU__ bind) =>
+                await (await source.ConfigureAwait(false)).BindAsync(bind).ConfigureAwait(false);
+
+        """,
+        """
+            /// <summary>Runs the next step that can fail, returns no value and returns a <see cref="ValueTask{TResult}"/>. Works on an async chain: awaits it first.</summary>
+            /// <param name="bind">The next step. It runs only on the green track, and its result, green or red, becomes the result. It is awaited once.</param>
+            /// <returns>The result of <paramref name="bind"/>, or the same error when already on the red track.</returns>
+            [global::System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public async Task<Result> BindAsync(__FN_VTR__ bind) =>
                 await (await source.ConfigureAwait(false)).BindAsync(bind).ConfigureAwait(false);
 
         """,

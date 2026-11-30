@@ -72,9 +72,9 @@ result in one call:
 - the contact is `null`: the result is the error you passed, on the red track.
 
 ```csharp
-public async Task<Result<Contact>> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
-    (await db.Contacts.FindAsync([id], cancellationToken))     // Contact?
-        .ToResult(new NotFoundError("Contact", id));           // Result<Contact>: the contact, or the NotFoundError
+public Task<Result<Contact>> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
+    db.Contacts.FindAsync([id], cancellationToken)             // ValueTask<Contact?>
+        .ToResult(new NotFoundError("Contact", id));           // Task<Result<Contact>>: the contact, or the NotFoundError
 ```
 
 Because the repository decides what "missing" means, every caller gets the same `NotFoundError`.

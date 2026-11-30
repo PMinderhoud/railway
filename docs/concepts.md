@@ -62,7 +62,9 @@ public async Task<Result> DeactivateAsync(Guid id)
 | a value that may be null, and null is fine | `value.ToResult()` | green, as `Result<T?>` |
 | code you do not own that throws | `Result.Try(() => ...)` / `Result.TryAsync(...)` | green, or red with the exception's error |
 
-`ToResult(error)` also works on an awaited lookup: `await FindAsync(id).ToResult(error)`.
+`ToResult()` and `ToResult(error)` also work on a lookup that returns a `Task` or a `ValueTask`, such as
+EF Core's `FindAsync`: `await db.Orders.FindAsync(id).ToResult(error)`. The outcome is a
+`Task<Result<T>>`, so the chain goes on as usual.
 
 `ToResult()` on something that already is a `Result` returns it as is. Analyzer
 [ROP001](analyzers/ROP001.md) warns where it would wrap an `Ok` or an `Error` instead.

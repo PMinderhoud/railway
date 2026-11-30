@@ -88,6 +88,8 @@ internal sealed class Arity
         .Replace("__FN_TU__", Func("Task<U>"))
         .Replace("__FN_TRU__", Func("Task<Result<U>>"))
         .Replace("__FN_TR__", Func("Task<Result>"))
+        .Replace("__FN_VTRU__", Func("ValueTask<Result<U>>"))
+        .Replace("__FN_VTR__", Func("ValueTask<Result>"))
         .Replace("__FN_TBOOL__", Func("Task<bool>"))
         .Replace("__FN_TTOUT__", Func("Task<TOut>"))
         .Replace("__FN_T__", Func("Task"))
