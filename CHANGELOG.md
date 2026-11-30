@@ -29,6 +29,12 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - All packages are marked AOT compatible; the problem response no longer needs reflection-based JSON
   when `AddProblemDetails()` was not called.
 
+### Fixed
+
+- The problem response for an `AggregateError` failed with native AOT: its `errors` list was built
+  from anonymous types, which source-generated JSON cannot serialize. It is now a `JsonElement`; the
+  JSON clients receive is unchanged.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

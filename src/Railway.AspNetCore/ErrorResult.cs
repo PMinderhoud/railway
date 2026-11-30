@@ -93,6 +93,7 @@ public sealed class ErrorResult : IResult
 [JsonSerializable(typeof(ProblemDetails))]
 [JsonSerializable(typeof(HttpValidationProblemDetails))]
 [JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(JsonElement))]
 internal sealed partial class ProblemJsonContext : JsonSerializerContext;
 
 /// <summary>Turns errors into HTTP responses.</summary>
