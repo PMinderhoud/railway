@@ -1,5 +1,27 @@
 namespace Railway;
 
+internal static class Parallelism
+{
+    /// <summary>Runs <paramref name="func"/> on every item, at most <paramref name="maxDegreeOfParallelism"/> at once, and keeps the results in item order.</summary>
+    internal static async Task<Result<U>[]> RunAllAsync<T, U>(
+        IEnumerable<T> items,
+        Func<T, CancellationToken, Task<Result<U>>> func,
+        int maxDegreeOfParallelism,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(func);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxDegreeOfParallelism, 1);
+
+        var list = items as IReadOnlyList<T> ?? items.ToList();
+        var results = new Result<U>[list.Count];
+        var options = new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism, CancellationToken = cancellationToken };
+        await Parallel.ForEachAsync(Enumerable.Range(0, list.Count), options, async (index, token) =>
+            results[index] = await func(list[index], token).ConfigureAwait(false)).ConfigureAwait(false);
+        return results;
+    }
+}
+
 /// <summary>Turns lists of results into one result: all or nothing, all errors, or both sides kept.</summary>
 public static class ResultCollectionExtensions
 {
@@ -139,6 +161,152 @@ public static class ResultCollectionExtensions
             foreach (var item in items)
                 results.Add(await func(item).ConfigureAwait(false));
             return results.SequenceAll();
+        }
+
+        /// <summary>
+        /// Like <c>TraverseAsync</c>, but runs up to <paramref name="maxDegreeOfParallelism"/> items at the same time,
+        /// such as a batch of HTTP calls. At the first error it starts no new items and cancels the running ones
+        /// through their token. The values keep the order of the items.
+        /// </summary>
+        /// <param name="func">The step for one item; it gets a token that is cancelled at the first error or by <paramref name="cancellationToken"/>.</param>
+        /// <param name="maxDegreeOfParallelism">How many items may run at the same time; at least 1. Pick it for what the service you call can take.</param>
+        /// <param name="cancellationToken">Your own cancellation; it keeps propagating, as everywhere in Railway.</param>
+        /// <returns>Every value in item order, or the error of the earliest item that failed.</returns>
+        public async Task<Result<IReadOnlyList<U>>> TraverseParallelAsync<U>(
+            Func<T, CancellationToken, Task<Result<U>>> func,
+            int maxDegreeOfParallelism,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(items);
+            ArgumentNullException.ThrowIfNull(func);
+            ArgumentOutOfRangeException.ThrowIfLessThan(maxDegreeOfParallelism, 1);
+
+            var list = items as IReadOnlyList<T> ?? items.ToList();
+            var values = new U[list.Count];
+            var gate = new object();
+            Error? firstError = null;
+            int firstErrorIndex = int.MaxValue;
+
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var options = new ParallelOptions { MaxDegreeOfParallelism = maxDegreeOfParallelism, CancellationToken = stop.Token };
+            try
+            {
+                await Parallel.ForEachAsync(Enumerable.Range(0, list.Count), options, async (index, token) =>
+                {
+                    var result = await func(list[index], token).ConfigureAwait(false);
+                    switch (result.Value)
+                    {
+                        case Ok<U> ok:
+                            values[index] = ok.Value;
+                            break;
+                        case Error error:
+                            lock (gate)
+                            {
+                                if (index < firstErrorIndex)
+                                    (firstErrorIndex, firstError) = (index, error);
+                            }
+
+                            await stop.CancelAsync().ConfigureAwait(false);
+                            break;
+                        default:
+                            throw ResultInternal.Empty();
+                    }
+                }).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (firstError is not null && !cancellationToken.IsCancellationRequested)
+            {
+                // Stopped by the first error, not by the caller: the error is the outcome.
+            }
+
+            return firstError is not null
+                ? new Result<IReadOnlyList<U>>(firstError)
+                : new Result<IReadOnlyList<U>>(new Ok<IReadOnlyList<U>>(values));
+        }
+
+        /// <summary>TraverseParallelAsync for a step that does not take a cancellation token; <paramref name="cancellationToken"/> still stops new items.</summary>
+        /// <param name="func">The step for one item.</param>
+        /// <param name="maxDegreeOfParallelism">How many items may run at the same time; at least 1.</param>
+        /// <param name="cancellationToken">Your own cancellation; it keeps propagating.</param>
+        /// <returns>Every value in item order, or the error of the earliest item that failed.</returns>
+        public Task<Result<IReadOnlyList<U>>> TraverseParallelAsync<U>(
+            Func<T, Task<Result<U>>> func,
+            int maxDegreeOfParallelism,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(func);
+            return items.TraverseParallelAsync((item, _) => func(item), maxDegreeOfParallelism, cancellationToken);
+        }
+
+        /// <summary>
+        /// Like <c>TraverseAllAsync</c>, but runs up to <paramref name="maxDegreeOfParallelism"/> items at the same
+        /// time. Every item runs, and every error is collected the way <c>SequenceAll</c> does.
+        /// </summary>
+        /// <param name="func">The step for one item; it gets <paramref name="cancellationToken"/>.</param>
+        /// <param name="maxDegreeOfParallelism">How many items may run at the same time; at least 1.</param>
+        /// <param name="cancellationToken">Your own cancellation; it keeps propagating.</param>
+        /// <returns>Every value in item order, or every error combined into one.</returns>
+        public async Task<Result<IReadOnlyList<U>>> TraverseAllParallelAsync<U>(
+            Func<T, CancellationToken, Task<Result<U>>> func,
+            int maxDegreeOfParallelism,
+            CancellationToken cancellationToken = default) =>
+            (await Parallelism.RunAllAsync(items, func, maxDegreeOfParallelism, cancellationToken).ConfigureAwait(false)).SequenceAll();
+
+        /// <summary>TraverseAllParallelAsync for a step that does not take a cancellation token.</summary>
+        /// <param name="func">The step for one item.</param>
+        /// <param name="maxDegreeOfParallelism">How many items may run at the same time; at least 1.</param>
+        /// <param name="cancellationToken">Your own cancellation; it keeps propagating.</param>
+        /// <returns>Every value in item order, or every error combined into one.</returns>
+        public Task<Result<IReadOnlyList<U>>> TraverseAllParallelAsync<U>(
+            Func<T, Task<Result<U>>> func,
+            int maxDegreeOfParallelism,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(func);
+            return items.TraverseAllParallelAsync((item, _) => func(item), maxDegreeOfParallelism, cancellationToken);
+        }
+
+        /// <summary>
+        /// Runs an async step on every item and splits the outcomes into the values and the errors, without either
+        /// blocking the other: a batch that keeps the good ones. Awaits each item in turn.
+        /// </summary>
+        /// <param name="func">The step for one item.</param>
+        /// <returns>The values and the errors, each in item order.</returns>
+        public async Task<(IReadOnlyList<U> Ok, IReadOnlyList<Error> Errors)> PartitionAsync<U>(Func<T, Task<Result<U>>> func)
+        {
+            ArgumentNullException.ThrowIfNull(items);
+            ArgumentNullException.ThrowIfNull(func);
+            var results = new List<Result<U>>();
+            foreach (var item in items)
+                results.Add(await func(item).ConfigureAwait(false));
+            return results.Partition();
+        }
+
+        /// <summary>
+        /// Like <c>PartitionAsync</c>, but runs up to <paramref name="maxDegreeOfParallelism"/> items at the same time.
+        /// Every item runs.
+        /// </summary>
+        /// <param name="func">The step for one item; it gets <paramref name="cancellationToken"/>.</param>
+        /// <param name="maxDegreeOfParallelism">How many items may run at the same time; at least 1.</param>
+        /// <param name="cancellationToken">Your own cancellation; it keeps propagating.</param>
+        /// <returns>The values and the errors, each in item order.</returns>
+        public async Task<(IReadOnlyList<U> Ok, IReadOnlyList<Error> Errors)> PartitionParallelAsync<U>(
+            Func<T, CancellationToken, Task<Result<U>>> func,
+            int maxDegreeOfParallelism,
+            CancellationToken cancellationToken = default) =>
+            (await Parallelism.RunAllAsync(items, func, maxDegreeOfParallelism, cancellationToken).ConfigureAwait(false)).Partition();
+
+        /// <summary>PartitionParallelAsync for a step that does not take a cancellation token.</summary>
+        /// <param name="func">The step for one item.</param>
+        /// <param name="maxDegreeOfParallelism">How many items may run at the same time; at least 1.</param>
+        /// <param name="cancellationToken">Your own cancellation; it keeps propagating.</param>
+        /// <returns>The values and the errors, each in item order.</returns>
+        public Task<(IReadOnlyList<U> Ok, IReadOnlyList<Error> Errors)> PartitionParallelAsync<U>(
+            Func<T, Task<Result<U>>> func,
+            int maxDegreeOfParallelism,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(func);
+            return items.PartitionParallelAsync((item, _) => func(item), maxDegreeOfParallelism, cancellationToken);
         }
     }
 

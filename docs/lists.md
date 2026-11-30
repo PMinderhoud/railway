@@ -5,7 +5,7 @@ What you start with picks the row; how errors should be handled picks the column
 | You have… | Stop at the first error | Collect every error | Keep both sides |
 | --- | --- | --- | --- |
 | a list of results | `Sequence()` | `SequenceAll()` | `Partition()` |
-| a list of values and a step that can fail | `Traverse(step)` | `TraverseAll(step)` | `Select(step).Partition()` |
+| a list of values and a step that can fail | `Traverse(step)` | `TraverseAll(step)` | `Select(step).Partition()`, or `PartitionAsync(step)` for an async step |
 
 - `Traverse(step)` is `Select(step).Sequence()` in one call: it runs the step on each item and stops
   at the first error, so later items are not processed.
@@ -30,5 +30,30 @@ logger.LogInformation("Imported {Count}, {Failed} failed", imported.Count, faile
 
 ## Async
 
-`TraverseAsync` and `TraverseAllAsync` await the items one at a time, which is safe for a `DbContext`.
-To run independent async steps in parallel instead, use [`Result.CombineAsync`](methods.md#combine).
+`TraverseAsync`, `TraverseAllAsync` and `PartitionAsync` await the items one at a time, which is safe
+for a `DbContext`. For calls that may run side by side, such as a batch of HTTP calls, the `Parallel`
+variants run up to a limit at the same time:
+
+| One at a time | In parallel | On an error |
+| --- | --- | --- |
+| `TraverseAsync(step)` | `TraverseParallelAsync(step, maxDegreeOfParallelism)` | stops |
+| `TraverseAllAsync(step)` | `TraverseAllParallelAsync(step, maxDegreeOfParallelism)` | collects every error |
+| `PartitionAsync(step)` | `PartitionParallelAsync(step, maxDegreeOfParallelism)` | keeps both sides |
+
+```csharp
+Result<IReadOnlyList<Rate>> rates = await currencies.TraverseParallelAsync(
+    (currency, ct) => http.GetAsync($"rates/{currency}", ct).ToResultAsync(AppJson.Default.Rate, ct),
+    maxDegreeOfParallelism: 4,
+    cancellationToken);
+```
+
+- **The limit is required.** Pick it for what the service you call can take; the number of
+  processors says nothing about that.
+- **The values keep the order of the items**, whatever finishes first.
+- **`TraverseParallelAsync` stops at the first error**: it starts no new items, cancels the running
+  ones through their token, and returns the error of the earliest item that failed, so the outcome
+  does not depend on timing.
+- **The step gets a token**, or leave it out: `currency => …`. Your own cancellation keeps
+  propagating, and an exception from the step is not caught.
+
+For a fixed number of different steps in parallel, use [`Result.CombineAsync`](methods.md#combine).
