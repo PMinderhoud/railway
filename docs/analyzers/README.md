@@ -7,6 +7,7 @@ Visual Studio or Rider opens its page here.
 | --- | --- | --- |
 | [ROP001](ROP001.md) | Warning | `ToResult()` would wrap something that already is a `Result`, an `Ok` or an `Error` |
 | [ROP002](ROP002.md) | Warning | a `Result<T>` holds an `Error`, an `Ok` or another `Result` as its value |
+| [ROP003](ROP003.md) | Warning | a `Result`, or a task of one, is returned and then ignored |
 
 ## Changing the severity
 

@@ -35,7 +35,7 @@ The packages are on GitHub Packages, which needs a one-time `nuget.config` and t
 
 | Package | What it holds |
 | --- | --- |
-| `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, every chain method, analyzers ROP001 and ROP002 |
+| `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, every chain method, analyzers ROP001 to ROP003 |
 | `Railway.AspNetCore` | `ToHttpResult()` / `ToHttpCreated(…)` to end a chain as a response, `error.ToHttpProblem()`, `AddResultProblems()` for status codes |
 | `Railway.Http` | `ToResultAsync()` on an `HttpClient` response: the value, or the matching error from the status and ProblemDetails body |
 
