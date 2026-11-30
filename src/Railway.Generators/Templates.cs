@@ -271,6 +271,114 @@ internal static class Templates
 
         """;
 
+    public const string Check =
+        """
+            /// <summary>
+            /// Runs a step that can fail and keeps the current value, when on the green track: the chain
+            /// continues with the same value, or switches to the red track with the step's error. Where
+            /// <c>Ensure</c> checks a rule (a <see cref="bool"/>), <c>Check</c> runs a step (a <see cref="Result"/>).
+            /// </summary>
+            /// <param name="check">The step, such as a save, a reservation or an authorization.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            /// <example>
+            /// <code>
+            /// var order = FindOrder(id)
+            ///     .Check(order => inventory.Reserve(order))   // returns a Result
+            ///     .Map(order => new OrderDto(order));         // still the order
+            /// </code>
+            /// </example>
+            public __SRC__ Check(__FN_R__ check)
+            {
+                ArgumentNullException.ThrowIfNull(check);
+                return source.Value switch
+                {
+                    __OKCASE__ => check(__ARGS__).Value switch
+                    {
+                        Ok => source,
+                        Error error => new __SRC__(error),
+                        _ => throw ResultInternal.Empty(),
+                    },
+                    Error => source,
+                    _ => throw ResultInternal.Empty(),
+                };
+            }
+
+            /// <summary>
+            /// Runs a step that can fail and keeps the current value, ignoring the step's own value: the chain
+            /// continues with the same value, or switches to the red track with the step's error.
+            /// </summary>
+            /// <typeparam name="U">The step's value, which is not kept.</typeparam>
+            /// <param name="check">The step, such as a call whose answer you do not need.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            public __SRC__ Check__MG_U__(__FN_RU__ check)
+            {
+                ArgumentNullException.ThrowIfNull(check);
+                return source.Value switch
+                {
+                    __OKCASE__ => check(__ARGS__).Value switch
+                    {
+                        Ok<U> => source,
+                        Error error => new __SRC__(error),
+                        _ => throw ResultInternal.Empty(),
+                    },
+                    Error => source,
+                    _ => throw ResultInternal.Empty(),
+                };
+            }
+
+        """;
+
+    public const string CheckAsync =
+        """
+            /// <summary>Runs an async step that can fail and keeps the current value, when on the green track.</summary>
+            /// <param name="check">The step, such as a save, a reservation or an authorization. It is awaited.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            public async Task<__SRC__> CheckAsync(__FN_TR__ check)
+            {
+                ArgumentNullException.ThrowIfNull(check);
+                switch (source.Value)
+                {
+                    case __OKCASE__:
+                        var outcome = await check(__ARGS__).ConfigureAwait(false);
+                        return outcome.Value switch
+                        {
+                            Ok => source,
+                            Error error => new __SRC__(error),
+                            _ => throw ResultInternal.Empty(),
+                        };
+                    case Error:
+                        return source;
+                    default:
+                        throw ResultInternal.Empty();
+                }
+            }
+
+            /// <summary>Runs an async step that can fail and keeps the current value, ignoring the step's own value.</summary>
+            /// <typeparam name="U">The step's value, which is not kept.</typeparam>
+            /// <param name="check">The step, such as a call whose answer you do not need. It is awaited.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            public async Task<__SRC__> CheckAsync__MG_U__(__FN_TRU__ check)
+            {
+                ArgumentNullException.ThrowIfNull(check);
+                switch (source.Value)
+                {
+                    case __OKCASE__:
+                        var outcome = await check(__ARGS__).ConfigureAwait(false);
+                        return outcome.Value switch
+                        {
+                            Ok<U> => source,
+                            Error error => new __SRC__(error),
+                            _ => throw ResultInternal.Empty(),
+                        };
+                    case Error:
+                        return source;
+                    default:
+                        throw ResultInternal.Empty();
+                }
+            }
+
+        """;
+
     public const string MapError =
         """
             /// <summary>Changes the error, when on the red track.</summary>
@@ -695,6 +803,40 @@ internal static class Templates
             /// <returns>The current value or values and the new one as one tuple, or the first error.</returns>
             public async Task<Result<__CT__>> Combine__MG_U__(__FN_RU__ combine) =>
                 (await source.ConfigureAwait(false)).Combine(combine);
+
+        """;
+
+    public const string TaskCheck =
+        """
+            /// <summary>Runs a step that can fail and keeps the current value. Works on an async chain: awaits it first.</summary>
+            /// <param name="check">The step, such as a save, a reservation or an authorization.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            public async Task<__SRC__> Check(__FN_R__ check) =>
+                (await source.ConfigureAwait(false)).Check(check);
+
+            /// <summary>Runs a step that can fail and keeps the current value, ignoring the step's own value. Works on an async chain: awaits it first.</summary>
+            /// <typeparam name="U">The step's value, which is not kept.</typeparam>
+            /// <param name="check">The step, such as a call whose answer you do not need.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            public async Task<__SRC__> Check__MG_U__(__FN_RU__ check) =>
+                (await source.ConfigureAwait(false)).Check(check);
+
+        """;
+
+    public const string TaskCheckAsync =
+        """
+            /// <summary>Runs an async step that can fail and keeps the current value. Works on an async chain: awaits it first.</summary>
+            /// <param name="check">The step, such as a save, a reservation or an authorization. It is awaited.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            public async Task<__SRC__> CheckAsync(__FN_TR__ check) =>
+                await (await source.ConfigureAwait(false)).CheckAsync(check).ConfigureAwait(false);
+
+            /// <summary>Runs an async step that can fail and keeps the current value, ignoring the step's own value. Works on an async chain: awaits it first.</summary>
+            /// <typeparam name="U">The step's value, which is not kept.</typeparam>
+            /// <param name="check">The step, such as a call whose answer you do not need. It is awaited.</param>
+            /// <returns>This result when the step succeeds, or the step's error.</returns>
+            public async Task<__SRC__> CheckAsync__MG_U__(__FN_TRU__ check) =>
+                await (await source.ConfigureAwait(false)).CheckAsync(check).ConfigureAwait(false);
 
         """;
 

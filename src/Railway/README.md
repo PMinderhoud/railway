@@ -21,7 +21,7 @@ Requires .NET 11 (C# 15).
 ## What's in this package
 
 - `Result<T>` and `Result`: C# 15 unions of `Ok` and `Error`, checked for every case in a `switch`.
-- The chain methods: `Map`, `Bind`, `Ensure`, `Tap`, `TapError`, `MapError`, `Recover`, `Combine`,
+- The chain methods: `Map`, `Bind`, `Ensure`, `Check`, `Tap`, `TapError`, `MapError`, `Recover`, `Combine`,
   `Match`, `Switch`, `ValueOr` and more, each with an `…Async` form and on `Task<Result<T>>`.
 - Standard errors such as `NotFoundError`, `ValidationError` and `BusinessRuleError`, with a stable
   code and a transient flag.

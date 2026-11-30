@@ -141,6 +141,12 @@ internal static class PipelineSource
                 members.Add(Templates.ValueOr);
                 members.Add(Templates.ValueOrThrow);
             }
+            if (n >= 1)
+            {
+                // Without a value, Check would be the same as Bind(() => ...).
+                members.Add(Templates.Check);
+                members.Add(Templates.CheckAsync);
+            }
             members.AddRange(Templates.Async);
             if (canCombine)
                 members.Add(Templates.CombineAsync);
@@ -166,6 +172,11 @@ internal static class PipelineSource
                 members.Add(Templates.TaskWithoutValue);
                 members.Add(Templates.TaskValueOr);
                 members.Add(Templates.TaskValueOrThrow);
+            }
+            if (n >= 1)
+            {
+                members.Add(Templates.TaskCheck);
+                members.Add(Templates.TaskCheckAsync);
             }
             members.AddRange(Templates.TaskAsync);
             if (canCombine)

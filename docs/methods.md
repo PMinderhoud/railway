@@ -7,6 +7,7 @@ Every method below runs only on the track it is for and passes the other track t
 | Transform the value | [`Map`](#map-and-bind) |
 | Run a step that can fail | [`Bind`](#map-and-bind) |
 | Check a rule | [`Ensure`](#ensure) |
+| Run a step that can fail, and keep the value | [`Check`](#check) |
 | Log or raise an event | [`Tap` / `TapError`](#tap-and-taperror) |
 | Change the error | [`MapError`](#maperror-and-recover) |
 | Get back from an error, such as a fallback | [`Recover`](#maperror-and-recover) |
@@ -45,6 +46,25 @@ Checks a rule and switches to the red track when it does not hold:
 ```
 
 The second form builds the error from the value, and only when the rule fails.
+
+## Check
+
+Runs a step that can fail and **keeps the current value**: the chain continues with the same value, or
+switches to the red track with the step's error.
+
+```csharp
+await FindOrderAsync(id)
+    .CheckAsync(order => inventory.ReserveAsync(order))         // returns a Result
+    .CheckAsync(order => mailer.SendConfirmationAsync(order))   // returns a Result<MessageId>; the id is ignored
+    .Map(order => new OrderDto(order));                         // still the order
+```
+
+| | The step returns | The value afterwards |
+| --- | --- | --- |
+| `Ensure` | a `bool` rule, with your error | the same |
+| `Check` | a `Result` or `Result<U>`, with its own error | the same |
+| `Bind` | a `Result<U>` | the step's value |
+| `Tap` | nothing; it cannot fail | the same |
 
 ## Tap and TapError
 
@@ -89,8 +109,8 @@ var profile = FindUser(id)
     .Map((user, address) => new Profile(user, address));
 ```
 
-Up to 7 values stay in one flat tuple, and `Map`, `Bind`, `Tap`, `Ensure`, `Match`, `Switch` and
-`Combine` unpack it into separate parameters. Past 7, map into a named record.
+Up to 7 values stay in one flat tuple, and `Map`, `Bind`, `Tap`, `Ensure`, `Check`, `Match`, `Switch`
+and `Combine` unpack it into separate parameters. Past 7, map into a named record.
 
 ## Leaving the railway
 
@@ -127,7 +147,7 @@ Each `from` is a `Bind`, so the steps run one after another and the first error 
 Two rules cover every async chain:
 
 - **The `Async` suffix means the function you pass is async**: `MapAsync`, `BindAsync`, `TapAsync`,
-  `TapErrorAsync`, `EnsureAsync`, `RecoverAsync`, `CombineAsync`, `MatchAsync`, `SwitchAsync`.
+  `TapErrorAsync`, `EnsureAsync`, `CheckAsync`, `RecoverAsync`, `CombineAsync`, `MatchAsync`, `SwitchAsync`.
 - **Every method also works on a `Task<Result<T>>`**, so you chain on and await once at the end.
 
 ```csharp

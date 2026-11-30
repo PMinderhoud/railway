@@ -18,6 +18,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   with backoff, jitter, the error's own `RetryAfter`, and cancellation.
 - `Result.TimeoutAsync`: gives a step a time limit and turns an overrun into a `TimeoutError`, so with
   `RetryAsync` every attempt gets its own limit. The caller's own cancellation still propagates.
+- `Check` / `CheckAsync`: runs a step that can fail, such as a save or a reservation, and keeps the
+  current value. Where `Ensure` checks a `bool` rule, `Check` runs a step that returns a `Result`.
 - Typed `MapError`, `TapError` and `TapErrorAsync`: `MapError((TimeoutError e) => …)` acts on that
   error type only, the same way `Recover` already did.
 - `ToHttpResult(value => …)` and `ToHttpResult(() => …)`: your own success response, such as a file,
