@@ -22,6 +22,8 @@ chain directly:
 | `Result<T>.ToHttpResult()` | 200 OK with the value | problem response |
 | `Result.ToHttpResult()` | 204 No Content | problem response |
 | `Result<T>.ToHttpCreated(value => location)` | 201 Created with the value and a Location header | problem response |
+| `Result<T>.ToHttpAccepted()` / `ToHttpAccepted(value => location)` | 202 Accepted with the value, optionally a Location | problem response |
+| `Result.ToHttpAccepted(location)` | 202 Accepted, optionally a Location | problem response |
 | `Result<T>.ToHttpResult(value => …)` | your own response for the value | problem response |
 | `Result.ToHttpResult(() => …)` | your own response, such as 202 Accepted | problem response |
 
@@ -37,6 +39,38 @@ app.MapGet("/orders/{id:guid}/export", (Guid id, OrderService orders) =>
 ```
 
 For a different response on the red track as well, use `Match` and `error.ToHttpProblem()` yourself.
+
+### Typed results for OpenAPI
+
+`ToHttpResult()` returns a plain `IResult`, so OpenAPI does not know what the endpoint answers. The
+typed variants give the same responses, with a return type that describes them:
+
+| Method | Returns |
+| --- | --- |
+| `Result<T>.ToTypedHttpResult()` | `Results<Ok<T>, ErrorResult>` |
+| `Result.ToTypedHttpResult()` | `Results<NoContent, ErrorResult>` |
+| `Result<T>.ToTypedHttpCreated(value => location)` | `Results<Created<T>, ErrorResult>` |
+| `Result<T>.ToTypedHttpAccepted()` / `ToTypedHttpAccepted(value => location)` | `Results<Accepted<T>, ErrorResult>` |
+| `Result.ToTypedHttpAccepted(location)` | `Results<Accepted, ErrorResult>` |
+| `Result<T>.ToTypedHttpResult(value => TypedResults.…)` | `Results<TOk, ErrorResult>`, with the type your lambda returns |
+| `Result.ToTypedHttpResult(() => TypedResults.…)` | `Results<TOk, ErrorResult>` |
+
+```csharp
+app.MapGet("/orders/{id:guid}", (Guid id, OrderService orders) =>
+    orders.FindAsync(id).ToTypedHttpResult());     // OpenAPI: 200 with an OrderDto, and the problem statuses
+
+app.MapGet("/orders/{id:guid}/export", (Guid id, OrderService orders) =>
+    orders.ExportAsync(id).ToTypedHttpResult(file => TypedResults.File(file.Content, "text/csv", file.Name)));
+```
+
+The last form covers any other typed response, such as a redirect or a file: pass a `TypedResults.…`
+call, not a `Results.…` one, so OpenAPI can see its type.
+
+`ErrorResult` declares a problem response for every status in your `ResultProblemOptions`, your own
+mappings included: a validation problem for 400, a ProblemDetails for the others. No `.Produces…()`
+calls are needed. The `Ok<T>` in the return type is ASP.NET Core's, from
+`Microsoft.AspNetCore.Http.HttpResults`; when you write the type out next to `using Railway;`, qualify
+it, because Railway has an `Ok<T>` too.
 
 With native AOT, the values you return must be in your app's `JsonSerializerContext`, as for every
 minimal API endpoint. The problem response itself needs nothing extra.

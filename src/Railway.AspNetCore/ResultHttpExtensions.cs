@@ -34,6 +34,21 @@ public static class ResultHttpExtensions
             ArgumentNullException.ThrowIfNull(location);
             return result.Match(value => Results.Created(location(value), value), error => error.ToHttpProblem());
         }
+
+        /// <summary>202 Accepted with the value, for work that goes on after the response, or the problem response for the error.</summary>
+        public IResult ToHttpAccepted() =>
+            result.Match(value => Results.Accepted(value: value), error => error.ToHttpProblem());
+
+        /// <summary>
+        /// 202 Accepted with the value and a Location header built from it, such as a status endpoint, or the
+        /// problem response for the error. For example <c>ToHttpAccepted(job => $"/jobs/{job.Id}")</c>.
+        /// </summary>
+        /// <param name="location">Builds the Location from the value; only called on the green track.</param>
+        public IResult ToHttpAccepted(Func<T, string> location)
+        {
+            ArgumentNullException.ThrowIfNull(location);
+            return result.Match(value => Results.Accepted(location(value), value), error => error.ToHttpProblem());
+        }
     }
 
     extension(Result result)
@@ -49,6 +64,11 @@ public static class ResultHttpExtensions
             ArgumentNullException.ThrowIfNull(onOk);
             return result.Match(onOk, error => error.ToHttpProblem());
         }
+
+        /// <summary>202 Accepted, optionally with a Location header such as a status endpoint, or the problem response for the error.</summary>
+        /// <param name="location">The Location header, or null for none.</param>
+        public IResult ToHttpAccepted(string? location = null) =>
+            result.Match(() => Results.Accepted(location), error => error.ToHttpProblem());
     }
 
     extension<T>(Task<Result<T>> task)
@@ -70,6 +90,17 @@ public static class ResultHttpExtensions
             ArgumentNullException.ThrowIfNull(location);
             return (await task.ConfigureAwait(false)).ToHttpCreated(location);
         }
+
+        /// <summary>ToHttpAccepted on an async chain.</summary>
+        public async Task<IResult> ToHttpAccepted() =>
+            (await task.ConfigureAwait(false)).ToHttpAccepted();
+
+        /// <summary>ToHttpAccepted with a Location built from the value, on an async chain.</summary>
+        public async Task<IResult> ToHttpAccepted(Func<T, string> location)
+        {
+            ArgumentNullException.ThrowIfNull(location);
+            return (await task.ConfigureAwait(false)).ToHttpAccepted(location);
+        }
     }
 
     extension(Task<Result> task)
@@ -84,5 +115,10 @@ public static class ResultHttpExtensions
             ArgumentNullException.ThrowIfNull(onOk);
             return (await task.ConfigureAwait(false)).ToHttpResult(onOk);
         }
+
+        /// <summary>ToHttpAccepted on an async chain.</summary>
+        /// <param name="location">The Location header, or null for none.</param>
+        public async Task<IResult> ToHttpAccepted(string? location = null) =>
+            (await task.ConfigureAwait(false)).ToHttpAccepted(location);
     }
 }

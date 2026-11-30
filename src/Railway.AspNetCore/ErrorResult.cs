@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,10 +12,16 @@ using Microsoft.Extensions.Options;
 
 namespace Railway.AspNetCore;
 
-/// <summary>Writes an <see cref="Error"/> as a ProblemDetails response.</summary>
-public sealed class ErrorResult : IResult
+/// <summary>
+/// Writes an <see cref="Error"/> as a ProblemDetails response. As part of a typed result, such as
+/// <c>Results&lt;Ok&lt;T&gt;, ErrorResult&gt;</c>, it tells OpenAPI every problem status the app's
+/// <see cref="ResultProblemOptions"/> can produce.
+/// </summary>
+public sealed class ErrorResult : IResult, IEndpointMetadataProvider
 {
     internal const string UnexpectedTitle = "Something went wrong";
+
+    private static readonly string[] ProblemContentTypes = ["application/problem+json"];
 
     public ErrorResult(Error error)
     {
@@ -22,6 +30,21 @@ public sealed class ErrorResult : IResult
     }
 
     public Error Error { get; }
+
+    /// <summary>
+    /// Adds a problem response for every status in the app's <see cref="ResultProblemOptions"/>, your own
+    /// mappings included: a validation problem for 400, a ProblemDetails for the others.
+    /// </summary>
+    public static void PopulateMetadata(System.Reflection.MethodInfo method, EndpointBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        var options = builder.ApplicationServices.GetService<IOptions<ResultProblemOptions>>()?.Value ?? ResultProblemOptions.Default;
+        foreach (int status in options.Statuses)
+        {
+            var type = status == StatusCodes.Status400BadRequest ? typeof(HttpValidationProblemDetails) : typeof(ProblemDetails);
+            builder.Metadata.Add(new ProducesResponseTypeMetadata(status, type, ProblemContentTypes));
+        }
+    }
 
     public async Task ExecuteAsync(HttpContext httpContext)
     {

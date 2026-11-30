@@ -102,6 +102,30 @@ public class HttpResultTests
     }
 
     [Fact]
+    public async Task ToHttpAccepted_gives_202_with_or_without_a_location()
+    {
+        var (withValue, body, _) = await ExecuteAsync(Ok(new OrderDto(7, "Book")).ToHttpAccepted());
+        Assert.Equal(202, withValue);
+        Assert.Equal(7, JsonDocument.Parse(body).RootElement.GetProperty("id").GetInt32());
+
+        var (withLocation, _, response) = await ExecuteAsync(Ok(new OrderDto(7, "Book")).ToHttpAccepted(o => $"/jobs/{o.Id}"));
+        Assert.Equal(202, withLocation);
+        Assert.Equal("/jobs/7", response.Headers.Location.ToString());
+
+        var (noValue, _, _) = await ExecuteAsync(Result.Success.ToHttpAccepted());
+        Assert.Equal(202, noValue);
+
+        bool called = false;
+        var (problem, _, _) = await ExecuteAsync(Fail<OrderDto>(new ConflictError()).ToHttpAccepted(o => { called = true; return "/x"; }));
+        Assert.Equal(409, problem);
+        Assert.False(called);
+
+        var (onChain, _, _) = await ExecuteAsync(await Task.FromResult(Ok(1)).ToHttpAccepted(x => $"/jobs/{x}"));
+        var (onChainNoValue, _, _) = await ExecuteAsync(await Task.FromResult(Result.Success).ToHttpAccepted("/jobs/1"));
+        Assert.Equal((202, 202), (onChain, onChainNoValue));
+    }
+
+    [Fact]
     public async Task ToHttpResult_with_your_own_response_for_the_value()
     {
         var (status, _, response) = await ExecuteAsync(

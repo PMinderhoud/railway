@@ -73,6 +73,10 @@ public sealed class ResultProblemOptions
         return this;
     }
 
+    /// <summary>Every status a problem response can have with these mappings, 500 included, in ascending order: for OpenAPI.</summary>
+    internal IEnumerable<int> Statuses =>
+        _mappings.Values.Select(m => m.Status).Append(StatusCodes.Status500InternalServerError).Distinct().Order();
+
     internal ErrorMapping Resolve(Error error) =>
         _resolved.GetOrAdd(error.GetType(), type =>
         {
