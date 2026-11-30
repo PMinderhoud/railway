@@ -30,6 +30,7 @@ The packages are published to GitHub Packages, which needs a sign-in even for pu
    ```bash
    dotnet add package Railway
    dotnet add package Railway.AspNetCore   # only for web apps
+   dotnet add package Railway.Http         # only for calling an API with HttpClient
    ```
 
 `Railway` also brings the [analyzers](analyzers/README.md); there is nothing extra to install.

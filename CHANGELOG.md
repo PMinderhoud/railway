@@ -22,7 +22,11 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   error type only, the same way `Recover` already did.
 - `ToHttpResult(value => …)` and `ToHttpResult(() => …)`: your own success response, such as a file,
   a redirect or 202 Accepted, with the standard problem response on an error.
-- Both packages are marked AOT compatible; the problem response no longer needs reflection-based JSON
+- The `Railway.Http` package: `ToResultAsync()` on an `HttpClient` response gives the value, or the
+  matching error read from the status, the ProblemDetails body and `Retry-After`. A failed connection
+  becomes an `UnavailableError` and an HttpClient timeout a `TimeoutError`, so `RetryAsync` retries
+  them. It is the inverse of `ToHttpProblem()`, and AOT-safe with a `JsonTypeInfo<T>`.
+- All packages are marked AOT compatible; the problem response no longer needs reflection-based JSON
   when `AddProblemDetails()` was not called.
 
 ## [0.2.0] - 2026-11-29

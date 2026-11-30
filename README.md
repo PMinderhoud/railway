@@ -27,6 +27,7 @@ Requires .NET 11 (C# 15).
 ```bash
 dotnet add package Railway
 dotnet add package Railway.AspNetCore   # for web apps
+dotnet add package Railway.Http         # for calling an API with HttpClient
 ```
 
 The packages are on GitHub Packages, which needs a one-time `nuget.config` and token; see
@@ -36,6 +37,7 @@ The packages are on GitHub Packages, which needs a one-time `nuget.config` and t
 | --- | --- |
 | `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, every chain method, analyzers ROP001 and ROP002 |
 | `Railway.AspNetCore` | `ToHttpResult()` / `ToHttpCreated(…)` to end a chain as a response, `error.ToHttpProblem()`, `AddResultProblems()` for status codes |
+| `Railway.Http` | `ToResultAsync()` on an `HttpClient` response: the value, or the matching error from the status and ProblemDetails body |
 
 ## Documentation
 
@@ -48,6 +50,7 @@ The packages are on GitHub Packages, which needs a one-time `nuget.config` and t
 | [Recipes](docs/recipes.md) | validation, 404s, fallbacks, retries, exceptions, batches, step by step |
 | [Errors](docs/errors.md) | the standard errors, your own errors, transient errors, exceptions |
 | [ASP.NET Core](docs/aspnetcore.md) | ending an endpoint, the problem response, status codes |
+| [HttpClient](docs/http.md) | calling an API: the response as a `Result`, status codes, retries |
 | [Analyzers](docs/analyzers/README.md) | what ROP001 and ROP002 catch and how to fix it |
 
 The [contacts sample](samples/Railway.Samples.Contacts) is a complete Minimal API; CI builds it, so it
