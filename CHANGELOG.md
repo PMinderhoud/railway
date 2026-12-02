@@ -1,0 +1,102 @@
+# Changelog
+
+All notable changes to the Railway packages are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/). Until 1.0.0, a minor version may contain breaking changes;
+they are always listed under **Changed** or **Removed**, marked **Breaking**.
+
+## [Unreleased]
+
+### Added
+
+- A README per package for NuGet, with absolute links, and this changelog as the packages' release notes.
+- Help links on analyzers ROP001 and ROP002 that open their documentation from the IDE.
+- Documentation in `docs/`, including recipes for common tasks, and a contacts sample that CI builds.
+- IntelliSense for every chain method: parameters, return values and type parameters, with examples
+  for `Map`, `Bind`, `Ensure`, `Match`, `Combine` and `Recover`.
+- `Result.RetryAsync` with `RetryOptions`: runs a step again while it fails with a transient error,
+  with backoff, jitter, the error's own `RetryAfter`, and cancellation.
+- `Result.TimeoutAsync`: gives a step a time limit and turns an overrun into a `TimeoutError`, so with
+  `RetryAsync` every attempt gets its own limit. The caller's own cancellation still propagates.
+- `Check` / `CheckAsync`: runs a step that can fail, such as a save or a reservation, and keeps the
+  current value. Where `Ensure` checks a `bool` rule, `Check` runs a step that returns a `Result`.
+- Analyzer ROP003: warns when a `Result`, or a task of one, is returned and then ignored, so its error
+  would go unnoticed. `_ = …` marks a result that is ignored on purpose.
+- `TraverseParallelAsync`, `TraverseAllParallelAsync` and `PartitionParallelAsync`: run up to a limit of
+  items at the same time, with the values in item order. `TraverseParallelAsync` stops at the first
+  error and cancels the running items.
+- `PartitionAsync`: a batch with an async step that keeps the good ones.
+- `ToHttpAccepted()`: 202 Accepted with the value, optionally with a Location header such as a status
+  endpoint.
+- `ToTypedHttpResult()`, `ToTypedHttpCreated(…)`, `ToTypedHttpAccepted(…)` and
+  `ToTypedHttpResult(value => TypedResults.…)`: the same responses as their untyped forms, typed, so
+  OpenAPI sees the success response and every problem status from `ResultProblemOptions`. A file or a
+  redirect carries no OpenAPI metadata and still needs `.Produces(…)`.
+- `ValueTask` where a chain meets it: `ToResult(error)` and `ToResult()` on a `ValueTask<T?>` lookup
+  such as EF Core's `FindAsync`, `ToResult()` on a `ValueTask<Result…>`, and `BindAsync` / `CheckAsync`
+  with a step that returns a `ValueTask<Result…>`. An `async` lambda still picks the `Task` form, so
+  existing code compiles unchanged.
+- `ToResult()` on a `Task<T>`, which keeps null as a value, next to the existing `ToResult(error)`.
+- Typed `MapError`, `TapError` and `TapErrorAsync`: `MapError((TimeoutError e) => …)` acts on that
+  error type only, the same way `Recover` already did.
+- `ToHttpResult(value => …)` and `ToHttpResult(() => …)`: your own success response, such as a file,
+  a redirect or 202 Accepted, with the standard problem response on an error.
+- The `Railway.Http` package: `ToResultAsync()` on an `HttpClient` response gives the value, or the
+  matching error read from the status, the ProblemDetails body and `Retry-After`. A failed connection
+  becomes an `UnavailableError` and an HttpClient timeout a `TimeoutError`, so `RetryAsync` retries
+  them. It is the inverse of `ToHttpProblem()`, and AOT-safe with a `JsonTypeInfo<T>`.
+- All packages are marked AOT compatible; the problem response no longer needs reflection-based JSON
+  when `AddProblemDetails()` was not called.
+
+### Fixed
+
+- The problem response for an `AggregateError` failed with native AOT: its `errors` list was built
+  from anonymous types, which source-generated JSON cannot serialize. It is now a `JsonElement`; the
+  JSON clients receive is unchanged.
+
+## [0.2.0] - 2026-11-29
+
+### Added
+
+- `IsOk` and `IsError` extension properties on `Result<T>` and `Result`.
+- `Ensure` with an error built from the value, only when the rule fails.
+- `TapError` / `TapErrorAsync` for side effects on the red track.
+- `Recover` / `RecoverAsync` to get back to the green track, optionally for one error type:
+  `Recover((NotFoundError e) => …)`.
+- `Switch` / `SwitchAsync` to leave the railway with one action per track.
+- `ValueOr(fallback)` and `ValueOr(error => …)`.
+- `ValueOrThrow(reason)` and `ThrowIfError(reason)`, which throw a `ResultException` that keeps the `Error`.
+- `TraverseAll` and `TraverseAllAsync`, which process every item and collect every error.
+- Railway.AspNetCore: `ToHttpResult()` (200 or 204) and `ToHttpCreated(value => location)` (201),
+  on results and on `Task<Result…>`.
+
+### Changed
+
+- **Breaking**: `error.ToProblem()` is now `error.ToHttpProblem()`, so every response method reads `ToHttp…`.
+- All extension methods use C# 14 extension blocks. Call sites are unchanged.
+- The generator and analyzers build against Roslyn 5.0.
+
+## [0.1.0] - 2026-11-29
+
+### Added
+
+- `Result<T>` and `Result` as C# 15 unions of `Ok<T>` / `Ok` and `Error`, with `Result.Success`.
+- Implicit conversions: a method returning `Result<T>` can return a plain value, an `Ok<T>` or any `Error`.
+- `ToResult()`, `ToResult(error)` for null values and awaited lookups, and `Result.Try` /
+  `Result.TryAsync` for code that throws. Cancellation is never turned into an error.
+- Chain methods `Map`, `Bind`, `Ensure`, `Tap`, `MapError`, `Combine`, `WithoutValue` and `Match`,
+  with `…Async` forms and overloads on `Task<Result<T>>`.
+- Tuple overloads for 2 to 7 values, produced by a source generator.
+- `Result.Combine`, `Result.CombineAll`, `Result.CombineAsync` and `Result.CombineAllAsync`.
+- List methods `Sequence`, `SequenceAll`, `Traverse`, `TraverseAsync` and `Partition`.
+- Query syntax through `Select` and `SelectMany`.
+- Standard errors: `ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`,
+  `ConflictError`, `BusinessRuleError`, `RateLimitedError`, `UnavailableError`, `TimeoutError`,
+  `UnexpectedError` and `AggregateError`, with `IsTransient`.
+- Analyzers ROP001 (`ToResult()` on a value that already is a result) and ROP002 (`Result<Error>` and similar).
+- Railway.AspNetCore: `error.ToProblem()` and `AddResultProblems()` with configurable status codes.
+- Publishing to GitHub Packages on version tags.
+
+[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/PMinderhoud/railway/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/PMinderhoud/railway/releases/tag/v0.1.0

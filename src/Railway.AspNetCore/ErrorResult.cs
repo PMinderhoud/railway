@@ -1,6 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -8,10 +12,16 @@ using Microsoft.Extensions.Options;
 
 namespace Railway.AspNetCore;
 
-/// <summary>Writes an <see cref="Error"/> as a ProblemDetails response.</summary>
-public sealed class ErrorResult : IResult
+/// <summary>
+/// Writes an <see cref="Error"/> as a ProblemDetails response. As part of a typed result, such as
+/// <c>Results&lt;Ok&lt;T&gt;, ErrorResult&gt;</c>, it tells OpenAPI every problem status the app's
+/// <see cref="ResultProblemOptions"/> can produce.
+/// </summary>
+public sealed class ErrorResult : IResult, IEndpointMetadataProvider
 {
     internal const string UnexpectedTitle = "Something went wrong";
+
+    private static readonly string[] ProblemContentTypes = ["application/problem+json"];
 
     public ErrorResult(Error error)
     {
@@ -20,6 +30,21 @@ public sealed class ErrorResult : IResult
     }
 
     public Error Error { get; }
+
+    /// <summary>
+    /// Adds a problem response for every status in the app's <see cref="ResultProblemOptions"/>, your own
+    /// mappings included: a validation problem for 400, a ProblemDetails for the others.
+    /// </summary>
+    public static void PopulateMetadata(System.Reflection.MethodInfo method, EndpointBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        var options = builder.ApplicationServices.GetService<IOptions<ResultProblemOptions>>()?.Value ?? ResultProblemOptions.Default;
+        foreach (int status in options.Statuses)
+        {
+            var type = status == StatusCodes.Status400BadRequest ? typeof(HttpValidationProblemDetails) : typeof(ProblemDetails);
+            builder.Metadata.Add(new ProducesResponseTypeMetadata(status, type, ProblemContentTypes));
+        }
+    }
 
     public async Task ExecuteAsync(HttpContext httpContext)
     {
@@ -67,10 +92,32 @@ public sealed class ErrorResult : IResult
         }
 
         await httpContext.Response.WriteAsJsonAsync(
-            problem, problem.GetType(), (JsonSerializerOptions?)null, "application/problem+json",
+            problem, ProblemTypeInfo(services, problem.GetType()), "application/problem+json",
             httpContext.RequestAborted).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The JSON contract for the problem, without reflection, so it works with native AOT: the app's own
+    /// JSON options when they know the type (so fields added through Customize use the app's contracts),
+    /// otherwise the library's source-generated one.
+    /// </summary>
+    private static JsonTypeInfo ProblemTypeInfo(IServiceProvider? services, Type type)
+    {
+        var appOptions = services?.GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value.SerializerOptions;
+        if (appOptions?.TypeInfoResolver is not null && appOptions.TryGetTypeInfo(type, out var appTypeInfo))
+            return appTypeInfo;
+        return ProblemJsonContext.Default.GetTypeInfo(type)
+            ?? throw new InvalidOperationException($"No JSON contract for {type}.");
+    }
 }
+
+/// <summary>Source-generated JSON contracts for the problem responses, for native AOT.</summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(ProblemDetails))]
+[JsonSerializable(typeof(HttpValidationProblemDetails))]
+[JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(JsonElement))]
+internal sealed partial class ProblemJsonContext : JsonSerializerContext;
 
 /// <summary>Turns errors into HTTP responses.</summary>
 public static class ErrorHttpExtensions

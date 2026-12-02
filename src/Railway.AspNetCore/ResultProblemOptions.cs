@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,8 +32,32 @@ public sealed class ResultProblemOptions
         Map<UnavailableError>(StatusCodes.Status503ServiceUnavailable);
         Map<TimeoutError>(StatusCodes.Status504GatewayTimeout);
         Map<AggregateError>(StatusCodes.Status400BadRequest,
-            static (error, problem) => problem.Extensions["errors"] =
-                error.Errors.Select(e => new { code = e.Code, message = e.Message }).ToArray());
+            static (error, problem) => problem.Extensions["errors"] = ErrorList(error.Errors));
+    }
+
+    /// <summary>
+    /// The errors as a JSON array of <c>{ code, message }</c>. A <see cref="JsonElement"/>, not an anonymous
+    /// type: ASP.NET Core's own source-generated problem context knows it, so it also serializes with native AOT.
+    /// </summary>
+    private static JsonElement ErrorList(IReadOnlyList<Error> errors)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartArray();
+            foreach (var error in errors)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("code", error.Code);
+                writer.WriteString("message", error.Message);
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        using var document = JsonDocument.Parse(buffer.WrittenMemory);
+        return document.RootElement.Clone();
     }
 
     /// <summary>Maps <typeparamref name="TError"/> and its subclasses to <paramref name="status"/>.</summary>
@@ -46,6 +72,10 @@ public sealed class ResultProblemOptions
         _resolved.Clear();
         return this;
     }
+
+    /// <summary>Every status a problem response can have with these mappings, 500 included, in ascending order: for OpenAPI.</summary>
+    internal IEnumerable<int> Statuses =>
+        _mappings.Values.Select(m => m.Status).Append(StatusCodes.Status500InternalServerError).Distinct().Order();
 
     internal ErrorMapping Resolve(Error error) =>
         _resolved.GetOrAdd(error.GetType(), type =>

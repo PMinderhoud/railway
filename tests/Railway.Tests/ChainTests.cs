@@ -130,6 +130,43 @@ public class ChainTests
     private sealed record class TestNotFound() : NotFoundError("Thing", 1);
 
     [Fact]
+    public void MapError_with_an_error_type_changes_only_that_type()
+    {
+        var conflict = new ConflictError();
+        var mapped = R.Fail<int>(new TestNotFound()).MapError((NotFoundError e) => conflict);
+        Assert.Same(conflict, R.Error(mapped));
+
+        var untouched = R.Fail<int>(Boom).MapError((NotFoundError e) => conflict);
+        Assert.Same(Boom, R.Error(untouched));
+
+        var ok = R.Ok(1).MapError((NotFoundError e) => conflict);
+        Assert.Equal(1, R.Value(ok));
+    }
+
+    [Fact]
+    public void TapError_with_an_error_type_runs_only_for_that_type()
+    {
+        var seen = new List<string>();
+        R.Fail<int>(new TestNotFound()).TapError((NotFoundError e) => seen.Add(e.Resource));
+        R.Fail<int>(Boom).TapError((NotFoundError e) => seen.Add("wrong"));
+        R.Ok(1).TapError((NotFoundError e) => seen.Add("wrong"));
+
+        Assert.Equal(new[] { "Thing" }, seen);
+    }
+
+    [Fact]
+    public void Typed_MapError_and_TapError_on_a_result_without_a_value()
+    {
+        var seen = new List<string>();
+        var result = R.Fail(new ConflictError())
+            .TapError((ConflictError e) => seen.Add(e.Code))
+            .MapError((ConflictError e) => new BusinessRuleError("stale"));
+
+        Assert.IsType<BusinessRuleError>(R.Error(result));
+        Assert.Equal(new[] { "conflict" }, seen);
+    }
+
+    [Fact]
     public void ValueOr_gives_the_value_or_the_fallback()
     {
         Assert.Equal(1, R.Ok(1).ValueOr(0));

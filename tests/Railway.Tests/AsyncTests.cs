@@ -73,6 +73,24 @@ public class AsyncTests
     }
 
     [Fact]
+    public async Task Typed_MapError_TapError_and_TapErrorAsync_on_an_async_chain()
+    {
+        var seen = new List<string>();
+        var result = await FindAsync(0)
+            .TapError((ConflictError e) => seen.Add("wrong"))
+            .TapError((NotFoundError e) => seen.Add($"sync {e.Resource}"))
+            .TapErrorAsync(async (NotFoundError e) => { await Task.Yield(); seen.Add($"async {e.Resource}"); })
+            .MapError((NotFoundError e) => new ValidationError("id", "Unknown id"));
+
+        Assert.IsType<ValidationError>(R.Error(result));
+        Assert.Equal(new[] { "sync Item", "async Item" }, seen);
+
+        var direct = await R.Fail<int>(new TimeoutError()).TapErrorAsync((TimeoutError e) => { seen.Add("direct"); return Task.CompletedTask; });
+        Assert.IsType<TimeoutError>(R.Error(direct));
+        Assert.Equal("direct", seen[^1]);
+    }
+
+    [Fact]
     public async Task Recover_and_RecoverAsync_on_an_async_chain()
     {
         var fromCache = await FindAsync(0)

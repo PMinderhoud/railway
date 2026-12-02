@@ -108,4 +108,39 @@ public class ToHttpProblemTests
         var (_, _, response) = await ExecuteAsync(new UnavailableError(TimeSpan.FromSeconds(30)));
         Assert.Equal("30", response.Headers.RetryAfter.ToString());
     }
+
+    [Fact]
+    public async Task An_aggregate_error_lists_each_code_and_message()
+    {
+        var (status, body, _) = await ExecuteAsync(new AggregateError([new ConflictError("first"), new NotFoundError("Order", 7)]));
+
+        Assert.Equal(400, status);
+        var errors = body.GetProperty("errors").EnumerateArray()
+            .Select(e => (e.GetProperty("code").GetString(), e.GetProperty("message").GetString()));
+        Assert.Equal(new (string?, string?)[] { ("conflict", "first"), ("not_found", "Order 7 was not found") }, errors);
+    }
+
+    /// <summary>
+    /// Stands in for native AOT: the app's JSON options know no types at all, so nothing in the problem
+    /// response may need reflection. It must use the library's source-generated contracts only.
+    /// </summary>
+    [Theory]
+    [InlineData(typeof(AggregateError))]
+    [InlineData(typeof(ValidationError))]
+    [InlineData(typeof(BusinessRuleError))]
+    public async Task The_problem_response_needs_no_reflection(Type type)
+    {
+        Error error = type.Name switch
+        {
+            nameof(AggregateError) => new AggregateError([new ConflictError(), new TimeoutError()]),
+            nameof(ValidationError) => new ValidationError("email", "Invalid"),
+            _ => new BusinessRuleError("order.shipped"),
+        };
+
+        var (status, body, _) = await ExecuteAsync(error, s => s.ConfigureHttpJsonOptions(o =>
+            o.SerializerOptions.TypeInfoResolver = System.Text.Json.Serialization.Metadata.JsonTypeInfoResolver.Combine()));
+
+        Assert.InRange(status, 400, 499);
+        Assert.Equal(error.Code, body.GetProperty("code").GetString());
+    }
 }

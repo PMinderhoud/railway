@@ -88,6 +88,8 @@ internal sealed class Arity
         .Replace("__FN_TU__", Func("Task<U>"))
         .Replace("__FN_TRU__", Func("Task<Result<U>>"))
         .Replace("__FN_TR__", Func("Task<Result>"))
+        .Replace("__FN_VTRU__", Func("ValueTask<Result<U>>"))
+        .Replace("__FN_VTR__", Func("ValueTask<Result>"))
         .Replace("__FN_TBOOL__", Func("Task<bool>"))
         .Replace("__FN_TTOUT__", Func("Task<TOut>"))
         .Replace("__FN_T__", Func("Task"))
@@ -141,6 +143,12 @@ internal static class PipelineSource
                 members.Add(Templates.ValueOr);
                 members.Add(Templates.ValueOrThrow);
             }
+            if (n >= 1)
+            {
+                // Without a value, Check would be the same as Bind(() => ...).
+                members.Add(Templates.Check);
+                members.Add(Templates.CheckAsync);
+            }
             members.AddRange(Templates.Async);
             if (canCombine)
                 members.Add(Templates.CombineAsync);
@@ -166,6 +174,11 @@ internal static class PipelineSource
                 members.Add(Templates.TaskWithoutValue);
                 members.Add(Templates.TaskValueOr);
                 members.Add(Templates.TaskValueOrThrow);
+            }
+            if (n >= 1)
+            {
+                members.Add(Templates.TaskCheck);
+                members.Add(Templates.TaskCheckAsync);
             }
             members.AddRange(Templates.TaskAsync);
             if (canCombine)
