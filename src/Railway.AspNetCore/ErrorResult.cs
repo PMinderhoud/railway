@@ -21,8 +21,6 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
 {
     internal const string UnexpectedTitle = "Something went wrong";
 
-    private static readonly string[] ProblemContentTypes = ["application/problem+json"];
-
     public ErrorResult(Error error)
     {
         ArgumentNullException.ThrowIfNull(error);
@@ -34,6 +32,7 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
     /// <summary>
     /// Adds a problem response for every status in the app's <see cref="ResultProblemOptions"/>, your own
     /// mappings included: a validation problem for 400, a ProblemDetails for the others.
+    /// Narrow the list with <c>ProducesError&lt;TError&gt;()</c> on the endpoint.
     /// </summary>
     public static void PopulateMetadata(System.Reflection.MethodInfo method, EndpointBuilder builder)
     {
@@ -42,7 +41,7 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
         foreach (int status in options.Statuses)
         {
             var type = status == StatusCodes.Status400BadRequest ? typeof(HttpValidationProblemDetails) : typeof(ProblemDetails);
-            builder.Metadata.Add(new ProducesResponseTypeMetadata(status, type, ProblemContentTypes));
+            builder.Metadata.Add(new ProblemResponseMetadata(status, type));
         }
     }
 

@@ -32,6 +32,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   `ToTypedHttpResult(value => TypedResults.…)`: the same responses as their untyped forms, typed, so
   OpenAPI sees the success response and every problem status from `ResultProblemOptions`. A file or a
   redirect carries no OpenAPI metadata and still needs `.Produces(…)`.
+- `ProducesError<TError>()` on an endpoint or a group: OpenAPI sees only the named errors, with their
+  status from `ResultProblemOptions`, and 500. Works on typed and untyped results.
 - `ValueTask` where a chain meets it: `ToResult(error)` and `ToResult()` on a `ValueTask<T?>` lookup
   such as EF Core's `FindAsync`, `ToResult()` on a `ValueTask<Result…>`, and `BindAsync` / `CheckAsync`
   with a step that returns a `ValueTask<Result…>`. An `async` lambda still picks the `Task` form, so

@@ -77,8 +77,10 @@ public sealed class ResultProblemOptions
     internal IEnumerable<int> Statuses =>
         _mappings.Values.Select(m => m.Status).Append(StatusCodes.Status500InternalServerError).Distinct().Order();
 
-    internal ErrorMapping Resolve(Error error) =>
-        _resolved.GetOrAdd(error.GetType(), type =>
+    internal ErrorMapping Resolve(Error error) => Resolve(error.GetType());
+
+    internal ErrorMapping Resolve(Type errorType) =>
+        _resolved.GetOrAdd(errorType, type =>
         {
             for (Type? t = type; t is not null && t != typeof(object); t = t.BaseType)
             {
