@@ -24,6 +24,11 @@ jobs:
       - name: Test
         run: dotnet test Railway.slnx --configuration Release --no-build --logger "console;verbosity=normal"
 
+      - name: Publish with native AOT and run it
+        run: |
+          dotnet publish tests/Railway.AotTests --configuration Release --runtime linux-x64 --output aot
+          ./aot/Railway.AotTests --require-native
+
       - name: Pack
         run: dotnet pack Railway.slnx --configuration Release --no-build --output artifacts
 

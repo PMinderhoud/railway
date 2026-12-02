@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Not an xunit project: CI publishes this app with native AOT and runs the executable, which checks the
+    three packages and exits with 1 when something fails. `dotnet run` runs the same checks on the JIT.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Every trim or AOT warning counts, also those the native compiler finds in the libraries. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+    <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Railway.AspNetCore\Railway.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\Railway.Http\Railway.Http.csproj" />
+  </ItemGroup>
+
+</Project>

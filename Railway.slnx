@@ -10,6 +10,7 @@
     <Project Path="tests/Railway.AspNetCore.Tests/Railway.AspNetCore.Tests.csproj" />
     <Project Path="tests/Railway.Http.Tests/Railway.Http.Tests.csproj" />
     <Project Path="tests/Railway.Generators.Tests/Railway.Generators.Tests.csproj" />
+    <Project Path="tests/Railway.AotTests/Railway.AotTests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Railway.Samples.Contacts/Railway.Samples.Contacts.csproj" />
