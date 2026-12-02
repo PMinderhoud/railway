@@ -30,6 +30,12 @@ jobs:
       - name: Test
         run: dotnet test Railway.slnx --configuration Release --no-build
 
+      # The same version as Build: Pack uses --no-build, so a rebuild here must not change the assemblies.
+      - name: Publish with native AOT and run it
+        run: |
+          dotnet publish tests/Railway.AotTests --configuration Release --runtime linux-x64 -p:Version=$VERSION --output aot
+          ./aot/Railway.AotTests --require-native
+
       - name: Pack
         run: dotnet pack Railway.slnx --configuration Release --no-build -p:Version=$VERSION --output artifacts
 
