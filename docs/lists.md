@@ -50,9 +50,10 @@ Result<IReadOnlyList<Rate>> rates = await currencies.TraverseParallelAsync(
 - **The limit is required.** Pick it for what the service you call can take; the number of
   processors says nothing about that.
 - **The values keep the order of the items**, whatever finishes first.
-- **`TraverseParallelAsync` stops at the first error**: it starts no new items, cancels the running
-  ones through their token, and returns the error of the earliest item that failed, so the outcome
-  does not depend on timing.
+- **`TraverseParallelAsync` stops at the first error**: it starts no new items and cancels the
+  running ones through their token. When several items failed by then, the earliest one's error is returned.
+  An earlier item that was cancelled first does not count, so which error you get can depend on timing;
+  use `TraverseAllParallelAsync` to get every error.
 - **The step gets a token**, or leave it out: `currency => …`. Your own cancellation keeps
   propagating, and an exception from the step is not caught.
 

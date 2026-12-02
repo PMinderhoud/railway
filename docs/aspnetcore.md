@@ -60,15 +60,18 @@ app.MapGet("/orders/{id:guid}", (Guid id, OrderService orders) =>
     orders.FindAsync(id).ToTypedHttpResult());     // OpenAPI: 200 with an OrderDto, and the problem statuses
 
 app.MapGet("/orders/{id:guid}/export", (Guid id, OrderService orders) =>
-    orders.ExportAsync(id).ToTypedHttpResult(file => TypedResults.File(file.Content, "text/csv", file.Name)));
+    orders.ExportAsync(id).ToTypedHttpResult(file => TypedResults.File(file.Content, "text/csv", file.Name)))
+    .Produces(200, contentType: "text/csv");      // a file does not describe itself to OpenAPI
 ```
 
-The last form covers any other typed response, such as a redirect or a file: pass a `TypedResults.…`
-call, not a `Results.…` one, so OpenAPI can see its type.
+The last form takes any other response. Pass a `TypedResults.…` call, not a `Results.…` one, so OpenAPI
+can see its type. That works for types that carry metadata, such as `AcceptedAtRoute<T>`,
+`CreatedAtRoute<T>` and `JsonHttpResult<T>`. A file, a redirect, plain content or a bare status code
+carries none, so OpenAPI shows only the problem responses until you add `.Produces(…)`.
 
 `ErrorResult` declares a problem response for every status in your `ResultProblemOptions`, your own
-mappings included: a validation problem for 400, a ProblemDetails for the others. No `.Produces…()`
-calls are needed. The `Ok<T>` in the return type is ASP.NET Core's, from
+mappings included: a validation problem for 400, a ProblemDetails for the others. The problem responses need
+no `.Produces…()` calls. The `Ok<T>` in the return type is ASP.NET Core's, from
 `Microsoft.AspNetCore.Http.HttpResults`; when you write the type out next to `using Railway;`, qualify
 it, because Railway has an `Ok<T>` too.
 

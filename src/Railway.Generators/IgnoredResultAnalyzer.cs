@@ -18,7 +18,7 @@ public sealed class IgnoredResultAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
         title: "A Result is ignored",
-        messageFormat: "The {0} returned by '{1}' is ignored, so an error here goes unnoticed; handle it, return it, or write '_ = ' to ignore it on purpose",
+        messageFormat: "The {0} from '{1}' is ignored, so an error here goes unnoticed; handle it, return it, or write '_ = ' to ignore it on purpose",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -44,19 +44,50 @@ public sealed class IgnoredResultAnalyzer : DiagnosticAnalyzer
         var expression = Unwrap(statement.Operation);
 
         // `await Save()`: the awaited value is the Result. `Save()` on a Task<Result> drops both.
-        var call = expression is IAwaitOperation awaited ? Unwrap(awaited.Operation) : expression;
-        if (call is not IInvocationOperation invocation)
+        var awaited = expression as IAwaitOperation;
+        var source = Source(awaited is null ? expression : awaited.Operation);
+        if (Name(source, isAwaited: awaited is not null) is not { } name)
             return;
 
-        if (expression.Type is not { } type || Describe(type) is not { } what)
+        if ((awaited?.Type ?? source.Type) is not { } type || Describe(type) is not { } what)
             return;
 
-        if (IsPassThroughOnAVariable(invocation))
+        if (source is IInvocationOperation invocation && IsPassThroughOnAVariable(invocation))
             return;
 
-        context.ReportDiagnostic(Diagnostic.Create(
-            Rule, statement.Syntax.GetLocation(), what, invocation.TargetMethod.Name));
+        context.ReportDiagnostic(Diagnostic.Create(Rule, statement.Syntax.GetLocation(), what, name));
     }
+
+    /// <summary>What the result comes from: looks through <c>?.</c> and <c>ConfigureAwait</c>.</summary>
+    private static IOperation Source(IOperation operation)
+    {
+        while (true)
+        {
+            operation = Unwrap(operation);
+            switch (operation)
+            {
+                case IConditionalAccessOperation conditional:
+                    operation = conditional.WhenNotNull;
+                    break;
+                case IInvocationOperation { Instance: { } instance, TargetMethod: { Name: "ConfigureAwait" } method }
+                    when method.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks":
+                    operation = instance;
+                    break;
+                default:
+                    return operation;
+            }
+        }
+    }
+
+    /// <summary>The called method, or the awaited variable; null for anything that is not flagged.</summary>
+    private static string? Name(IOperation source, bool isAwaited) => source switch
+    {
+        IInvocationOperation invocation => invocation.TargetMethod.Name,
+        ILocalReferenceOperation local when isAwaited => local.Local.Name,
+        IParameterReferenceOperation parameter when isAwaited => parameter.Parameter.Name,
+        IMemberReferenceOperation member when isAwaited => member.Member.Name,
+        _ => null,
+    };
 
     /// <summary>"Result", "Result&lt;Order&gt;" or "Task&lt;Result&gt;" for a type worth flagging; otherwise null.</summary>
     private static string? Describe(ITypeSymbol type)

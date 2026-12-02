@@ -30,7 +30,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   endpoint.
 - `ToTypedHttpResult()`, `ToTypedHttpCreated(…)`, `ToTypedHttpAccepted(…)` and
   `ToTypedHttpResult(value => TypedResults.…)`: the same responses as their untyped forms, typed, so
-  OpenAPI sees the success response and every problem status from `ResultProblemOptions`.
+  OpenAPI sees the success response and every problem status from `ResultProblemOptions`. A file or a
+  redirect carries no OpenAPI metadata and still needs `.Produces(…)`.
 - `ValueTask` where a chain meets it: `ToResult(error)` and `ToResult()` on a `ValueTask<T?>` lookup
   such as EF Core's `FindAsync`, `ToResult()` on a `ValueTask<Result…>`, and `BindAsync` / `CheckAsync`
   with a step that returns a `ValueTask<Result…>`. An `async` lambda still picks the `Task` form, so

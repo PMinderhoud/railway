@@ -171,7 +171,7 @@ public static class ResultCollectionExtensions
         /// <param name="func">The step for one item; it gets a token that is cancelled at the first error or by <paramref name="cancellationToken"/>.</param>
         /// <param name="maxDegreeOfParallelism">How many items may run at the same time; at least 1. Pick it for what the service you call can take.</param>
         /// <param name="cancellationToken">Your own cancellation; it keeps propagating, as everywhere in Railway.</param>
-        /// <returns>Every value in item order, or the error of the earliest item that failed.</returns>
+        /// <returns>Every value in item order, or an error: the earliest item's, of those that failed before the rest was cancelled.</returns>
         public async Task<Result<IReadOnlyList<U>>> TraverseParallelAsync<U>(
             Func<T, CancellationToken, Task<Result<U>>> func,
             int maxDegreeOfParallelism,
@@ -227,7 +227,7 @@ public static class ResultCollectionExtensions
         /// <param name="func">The step for one item.</param>
         /// <param name="maxDegreeOfParallelism">How many items may run at the same time; at least 1.</param>
         /// <param name="cancellationToken">Your own cancellation; it keeps propagating.</param>
-        /// <returns>Every value in item order, or the error of the earliest item that failed.</returns>
+        /// <returns>Every value in item order, or an error: the earliest item's, of those that failed before the rest was cancelled.</returns>
         public Task<Result<IReadOnlyList<U>>> TraverseParallelAsync<U>(
             Func<T, Task<Result<U>>> func,
             int maxDegreeOfParallelism,

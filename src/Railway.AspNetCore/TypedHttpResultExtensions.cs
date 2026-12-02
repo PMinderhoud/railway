@@ -7,7 +7,7 @@ namespace Railway.AspNetCore;
 
 /// <summary>
 /// Like <c>ToHttpResult()</c>, <c>ToHttpCreated()</c> and <c>ToHttpAccepted()</c>, but typed: the endpoint's return
-/// type tells OpenAPI the success response and every problem status, so it needs no <c>.Produces…()</c> calls.
+/// type tells OpenAPI the success response and every problem status, without <c>.Produces…()</c> calls, except for files, redirects and the like.
 /// The responses are the same.
 /// </summary>
 public static class TypedHttpResultExtensions
@@ -23,7 +23,9 @@ public static class TypedHttpResultExtensions
 
         /// <summary>
         /// Your own typed response for the value, such as a file or a redirect, or the problem response for the error.
-        /// OpenAPI sees what <paramref name="onOk"/> returns: <c>ToTypedHttpResult(file => TypedResults.File(file.Content, file.ContentType))</c>.
+        /// For example <c>ToTypedHttpResult(file => TypedResults.File(file.Content, file.ContentType))</c>. OpenAPI sees the success
+        /// response when its type describes itself, such as <c>AcceptedAtRoute&lt;T&gt;</c>. Files and redirects do not: add
+        /// <c>.Produces(…)</c> to the endpoint for those.
         /// </summary>
         /// <typeparam name="TOk">The typed result for the green track, such as <c>FileContentHttpResult</c>.</typeparam>
         /// <param name="onOk">Builds the response for the value; only called on the green track.</param>
@@ -70,7 +72,7 @@ public static class TypedHttpResultExtensions
                 () => (Results<NoContent, ErrorResult>)TypedResults.NoContent(),
                 error => new ErrorResult(error));
 
-        /// <summary>Your own typed response on success, such as a redirect, or the problem response for the error. OpenAPI sees what <paramref name="onOk"/> returns.</summary>
+        /// <summary>Your own typed response on success, such as a redirect, or the problem response for the error. OpenAPI sees the success response when its type describes itself; a redirect does not, so add <c>.Produces(…)</c>.</summary>
         /// <typeparam name="TOk">The typed result for the green track.</typeparam>
         /// <param name="onOk">Builds the response; only called on the green track.</param>
         public Results<TOk, ErrorResult> ToTypedHttpResult<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods)] TOk>(Func<TOk> onOk) where TOk : IResult

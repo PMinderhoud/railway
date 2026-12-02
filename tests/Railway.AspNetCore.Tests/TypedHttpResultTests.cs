@@ -130,6 +130,21 @@ public class TypedHttpResultTests
     }
 
     [Fact]
+    public void A_file_declares_no_success_response_until_the_endpoint_adds_Produces()
+    {
+        Delegate export = () => Ok(1).ToTypedHttpResult(x => TypedResults.File(new byte[1], "text/csv"));
+        Assert.DoesNotContain(Responses(export), r => r.StatusCode < 400);
+
+        var app = WebApplication.CreateSlimBuilder().Build();
+        app.MapGet("/export", export).Produces(200, contentType: "text/csv");
+        var endpoint = Assert.Single(((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints));
+        var responses = endpoint.Metadata.OfType<IProducesResponseTypeMetadata>().ToList();
+
+        Assert.Contains("text/csv", Assert.Single(responses, r => r.StatusCode == 200).ContentTypes);
+        Assert.Contains(responses, r => r.StatusCode == 404);
+    }
+
+    [Fact]
     public void ToTypedHttpCreated_does_not_build_the_location_on_an_error()
     {
         bool called = false;

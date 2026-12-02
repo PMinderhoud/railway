@@ -103,6 +103,19 @@ public class ParallelTests
     }
 
     [Fact]
+    public async Task TraverseParallelAsync_returns_a_later_items_error_when_it_cancelled_the_earlier_item()
+    {
+        var result = await new[] { 1, 2 }.TraverseParallelAsync(async (x, ct) =>
+        {
+            if (x == 1)
+                await Task.Delay(Timeout.Infinite, ct);
+            return R.Fail<int>(new ConflictError($"item {x}"));
+        }, maxDegreeOfParallelism: 2);
+
+        Assert.Equal("item 2", R.Error(result).Message);
+    }
+
+    [Fact]
     public async Task TraverseParallelAsync_lets_your_own_cancellation_propagate()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(30));

@@ -129,4 +129,46 @@ public class IgnoredResultAnalyzerTests
     public Task No_warning_for_methods_that_return_something_else() => VerifyAsync(Service + """
         class C { async Task M(Service s, Result<int> r) { s.Count(); await s.LogAsync(); r.Switch(x => { }, e => { }); } }
         """);
+
+    [Fact]
+    public Task Warns_behind_a_null_conditional() => VerifyAsync(Service + """
+        class C { async Task M(Service s) { {|ROP003:s?.Save();|} {|ROP003:s?.SaveAsync();|} {|ROP003:await s?.FindAsync();|} } }
+        """);
+
+    [Fact]
+    public Task Warns_for_an_awaited_variable() => VerifyAsync(Service + """
+        class C
+        {
+            Task<Result> field;
+            async Task M(Service s, Task<Result<int>> parameter)
+            {
+                var local = s.SaveAsync();
+                {|ROP003:await local;|}
+                {|ROP003:await parameter;|}
+                {|ROP003:await field.ConfigureAwait(false);|}
+            }
+        }
+        """);
+
+    [Fact]
+    public Task Looks_through_ConfigureAwait_and_names_the_real_method()
+    {
+        var test = new CSharpAnalyzerTest<IgnoredResultAnalyzer, DefaultVerifier>
+        {
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
+        };
+        test.TestState.Sources.Add(Stubs);
+        test.TestState.Sources.Add(Service + """
+            class C { async Task M(Service s) { {|#0:await s.SaveAsync().ConfigureAwait(false);|} } }
+            """);
+        test.ExpectedDiagnostics.Add(
+            new DiagnosticResult(IgnoredResultAnalyzer.DiagnosticId, Microsoft.CodeAnalysis.DiagnosticSeverity.Warning)
+                .WithLocation(0).WithArguments("Result", "SaveAsync"));
+        return test.RunAsync();
+    }
+
+    [Fact]
+    public Task No_warning_for_Tap_on_a_variable_with_ConfigureAwait() => VerifyAsync(Service + """
+        class C { async Task M(Task<Result<int>> pending) { await pending.Tap(x => { }).ConfigureAwait(false); } }
+        """);
 }
