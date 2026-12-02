@@ -37,7 +37,14 @@ internal static class HttpErrors
         {
             return new Result<T>(new UnexpectedError(ex, "The response body is not valid JSON for the expected type"));
         }
+        catch (Exception ex) when (IsDroppedConnection(ex))
+        {
+            return new Result<T>(new UnavailableError());
+        }
     }
+
+    /// <summary>The connection was lost while reading the body, which happens after <c>ResponseHeadersRead</c>.</summary>
+    private static bool IsDroppedConnection(Exception exception) => exception is HttpRequestException or IOException;
 
     /// <summary>The error for a status that is not a success, with the message and fields from a ProblemDetails body.</summary>
     internal static async Task<Error> FromResponseAsync(HttpResponseMessage response, CancellationToken cancellationToken)
@@ -121,6 +128,10 @@ internal static class HttpErrors
             catch (JsonException)
             {
                 return None;
+            }
+            catch (Exception ex) when (IsDroppedConnection(ex))
+            {
+                return None;        // the status is known, so the error is too
             }
         }
 

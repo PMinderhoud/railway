@@ -53,7 +53,8 @@ body on a success status gives an `UnexpectedError`.
 The message comes from the problem body's `title`, then `detail`; without a body, each error keeps its
 standard message. On a request:
 
-- **A failed connection** (`HttpRequestException`) becomes an `UnavailableError`.
+- **A failed connection** becomes an `UnavailableError`, also when it drops while the body is being read.
+  An error response whose body is lost keeps its status, so it still gives its own error.
 - **An HttpClient timeout** becomes a `TimeoutError`.
 - **Your own cancellation** keeps propagating, as everywhere in Railway.
 

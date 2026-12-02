@@ -46,7 +46,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - The `Railway.Http` package: `ToResultAsync()` on an `HttpClient` response gives the value, or the
   matching error read from the status, the ProblemDetails body and `Retry-After`. A failed connection
   becomes an `UnavailableError` and an HttpClient timeout a `TimeoutError`, so `RetryAsync` retries
-  them. It is the inverse of `ToHttpProblem()`, and AOT-safe with a `JsonTypeInfo<T>`.
+  them. It is the inverse of `ToHttpProblem()`, and AOT-safe with a `JsonTypeInfo<T>`. A connection that drops
+  while the body is read is an `UnavailableError` too.
 - All packages are marked AOT compatible; the problem response no longer needs reflection-based JSON
   when `AddProblemDetails()` was not called.
 
