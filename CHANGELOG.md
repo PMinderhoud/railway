@@ -9,6 +9,19 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ### Added
 
+- `ProducesError<TError>()` on an endpoint or a group: OpenAPI sees only the named errors, with their
+  status from `ResultProblemOptions`, and 500. Works on typed and untyped results.
+
+### Fixed
+
+- `Railway.Http`: a connection that drops while the body is read, with `ResponseHeadersRead`, threw an
+  `HttpIOException`. It is now an `UnavailableError`, and an error response whose body is lost keeps its
+  status.
+
+## [0.3.0] - 2026-12-02
+
+### Added
+
 - A README per package for NuGet, with absolute links, and this changelog as the packages' release notes.
 - Help links on analyzers ROP001 and ROP002 that open their documentation from the IDE.
 - Documentation in `docs/`, including recipes for common tasks, and a contacts sample that CI builds.
@@ -32,8 +45,6 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   `ToTypedHttpResult(value => TypedResults.…)`: the same responses as their untyped forms, typed, so
   OpenAPI sees the success response and every problem status from `ResultProblemOptions`. A file or a
   redirect carries no OpenAPI metadata and still needs `.Produces(…)`.
-- `ProducesError<TError>()` on an endpoint or a group: OpenAPI sees only the named errors, with their
-  status from `ResultProblemOptions`, and 500. Works on typed and untyped results.
 - `ValueTask` where a chain meets it: `ToResult(error)` and `ToResult()` on a `ValueTask<T?>` lookup
   such as EF Core's `FindAsync`, `ToResult()` on a `ValueTask<Result…>`, and `BindAsync` / `CheckAsync`
   with a step that returns a `ValueTask<Result…>`. An `async` lambda still picks the `Task` form, so
@@ -46,8 +57,7 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - The `Railway.Http` package: `ToResultAsync()` on an `HttpClient` response gives the value, or the
   matching error read from the status, the ProblemDetails body and `Retry-After`. A failed connection
   becomes an `UnavailableError` and an HttpClient timeout a `TimeoutError`, so `RetryAsync` retries
-  them. It is the inverse of `ToHttpProblem()`, and AOT-safe with a `JsonTypeInfo<T>`. A connection that drops
-  while the body is read is an `UnavailableError` too.
+  them. It is the inverse of `ToHttpProblem()`, and AOT-safe with a `JsonTypeInfo<T>`.
 - All packages are marked AOT compatible; the problem response no longer needs reflection-based JSON
   when `AddProblemDetails()` was not called.
 
@@ -100,6 +110,7 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - Railway.AspNetCore: `error.ToProblem()` and `AddResultProblems()` with configurable status codes.
 - Publishing to GitHub Packages on version tags.
 
-[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/PMinderhoud/railway/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/PMinderhoud/railway/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/PMinderhoud/railway/releases/tag/v0.1.0

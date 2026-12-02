@@ -1,2 +1,19 @@
 ; Shipped analyzer releases
 ; https://github.com/dotnet/roslyn-analyzers/blob/main/src/Microsoft.CodeAnalysis.Analyzers/ReleaseTrackingAnalyzers.Help.md
+
+## Release 0.1.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+ROP001  | Usage    | Warning  | ToResultOnResultAnalyzer
+ROP002  | Usage    | Warning  | ResultOfRailwayTypeAnalyzer
+
+## Release 0.3.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+ROP003  | Usage    | Warning  | IgnoredResultAnalyzer
