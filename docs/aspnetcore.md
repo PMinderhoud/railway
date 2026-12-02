@@ -75,6 +75,24 @@ no `.Produces…()` calls. The `Ok<T>` in the return type is ASP.NET Core's, fro
 `Microsoft.AspNetCore.Http.HttpResults`; when you write the type out next to `using Railway;`, qualify
 it, because Railway has an `Ok<T>` too.
 
+### Only the errors an endpoint can give
+
+`ProducesError<TError>()` narrows that list. Call it once per error; the status comes from
+`ResultProblemOptions`, and 500 always stays, because an unexpected error is always possible:
+
+```csharp
+var orders = app.MapGroup("/orders").ProducesError<UnauthorizedError>();     // every endpoint in the group
+
+orders.MapGet("/{id:guid}", (Guid id, OrderService service) =>
+    service.FindAsync(id).ToTypedHttpResult())
+    .ProducesError<NotFoundError>();                                         // OpenAPI: 200, 401, 404, 500
+```
+
+- **On a group**, it adds to what the endpoints name themselves, and it narrows every endpoint in the group.
+- **On an untyped `ToHttpResult()`**, it declares the problem responses, which OpenAPI otherwise does not see.
+- **A status you declare yourself**, with `.Produces(…)` or `.ProducesProblem(…)`, is kept.
+- **It only describes.** An error you did not name still gets its normal response.
+
 With native AOT, the values you return must be in your app's `JsonSerializerContext`, as for every
 minimal API endpoint. The problem response itself needs nothing extra.
 

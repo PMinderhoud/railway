@@ -7,6 +7,21 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- `ProducesError<TError>()` on an endpoint or a group: OpenAPI sees only the named errors, with their
+  status from `ResultProblemOptions`, and 500. Works on typed and untyped results.
+
+### Fixed
+
+- `Railway.Http`: a connection that drops while the body is read, with `ResponseHeadersRead`, threw an
+  `HttpIOException`. It is now an `UnavailableError`, and an error response whose body is lost keeps its
+  status.
+
+## [0.3.0] - 2026-12-02
+
 ### Added
 
 - A README per package for NuGet, with absolute links, and this changelog as the packages' release notes.
@@ -97,6 +112,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - Railway.AspNetCore: `error.ToProblem()` and `AddResultProblems()` with configurable status codes.
 - Publishing to GitHub Packages on version tags.
 
-[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/PMinderhoud/railway/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/PMinderhoud/railway/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/PMinderhoud/railway/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/PMinderhoud/railway/releases/tag/v0.1.0

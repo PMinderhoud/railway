@@ -28,7 +28,7 @@ Requires .NET 11 and the `Railway` package.
 | `Result<T>.ToHttpCreated(value => location)` | 201 Created with a Location header | problem response |
 | `ToHttpAccepted(…)` | 202 Accepted, optionally with a Location header | problem response |
 | `ToHttpResult(value => …)` | your own response | problem response |
-| `ToTypedHttpResult(…)` / `ToTypedHttpCreated(…)` / `ToTypedHttpAccepted(…)` | the same, typed | the same, typed: OpenAPI sees every status |
+| `ToTypedHttpResult(…)` / `ToTypedHttpCreated(…)` / `ToTypedHttpAccepted(…)` | the same, typed | the same, typed: OpenAPI sees every status, or only those you name with `.ProducesError<NotFoundError>()` |
 | `error.ToHttpProblem()` | | problem response, for use in `Match` |
 
 - Every standard error has a status: `ValidationError` 400 with its fields, `NotFoundError` 404,
