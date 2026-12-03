@@ -70,3 +70,6 @@ var order = await Result.RetryAsync(
 ```
 
 Add [`Result.TimeoutAsync`](methods.md#time-limits) inside it for a limit per attempt.
+
+The [client sample](../samples/Railway.Samples.Contacts.Client) does this against a real API, with a
+time limit per attempt, and shows why it does not retry a create.

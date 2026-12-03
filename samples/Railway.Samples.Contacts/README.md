@@ -19,6 +19,8 @@ What to look at:
 - [`Contacts.cs`](Contacts.cs): the repository returns `NotFoundError` and `ConflictError` itself,
   the validator collects every error with `Result.CombineAll`, and the service only chains the steps.
 - [`Program.cs`](Program.cs): each endpoint returns its chain with `ToHttpResult()` or
-  `ToHttpCreated(...)`.
+  `ToHttpCreated(...)`, and names the errors it can give with `ProducesError<…>()`, so
+  OpenAPI lists only those.
 - The analyzers are on: the project references `Railway.Generators` as an analyzer, as a package
   reference to `Railway` would.
+- The [client sample](../Railway.Samples.Contacts.Client) calls this API through `Railway.Http`.

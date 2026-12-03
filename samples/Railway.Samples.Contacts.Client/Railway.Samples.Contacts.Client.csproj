@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A console app that calls the contacts sample's API through Railway.Http. CI builds it with the rest of
+    the solution, so the code the docs point to keeps compiling as the library changes.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- A warning here, from the compiler or the Railway analyzers, means the docs' example drifted: fail the build. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Railway.Http\Railway.Http.csproj" />
+    <!-- The analyzers, as a package reference to Railway would bring them. -->
+    <ProjectReference Include="..\..\src\Railway.Generators\Railway.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

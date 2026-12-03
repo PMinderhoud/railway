@@ -14,5 +14,6 @@
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Railway.Samples.Contacts/Railway.Samples.Contacts.csproj" />
+    <Project Path="samples/Railway.Samples.Contacts.Client/Railway.Samples.Contacts.Client.csproj" />
   </Folder>
 </Solution>
