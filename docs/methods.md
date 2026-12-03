@@ -100,6 +100,7 @@ value type, a C# rule for extension methods.
 | --- | --- | --- | --- |
 | several independent results together | `Result.Combine(r1, r2, …)` | first wins | already done |
 | the same, for validation | `Result.CombineAll(r1, r2, …)` | all collected | already done |
+| the same, with rules that have no value | `Result.CombineAll(r1, r2, …, rule1, rule2, …)` | all collected | already done |
 | the same, for async steps | `Result.CombineAsync(t1, t2, …)` | first wins | in parallel |
 | a value based on the current one, keeping both | `r.Combine(x => …)` | first wins | one after another |
 
@@ -121,6 +122,7 @@ Leave once, at the edge of the application: an endpoint, a UI component, a messa
 | `Match(value => …, error => …)` | a plain value from either track |
 | `Switch(value => …, error => …)` | nothing; runs one action per track |
 | `ValueOr(fallback)` / `ValueOr(error => …)` | the value, or a fallback |
+| `ValueOrDefault()` | the value, or `null` (`0` for an `int`); `ValueOr(null)` does not compile |
 | `ValueOrThrow("reason")` | the value, or a `ResultException` that keeps the `Error` |
 | `ThrowIfError("reason")` | nothing, or a `ResultException`; for a `Result` without a value |
 

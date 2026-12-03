@@ -269,6 +269,19 @@ internal static class Templates
                 };
             }
 
+            /// <summary>
+            /// Leaves the railway with the value, or the type's default on the red track: <c>null</c> for a class,
+            /// <c>0</c> for an <c>int</c>. <c>ValueOr(null)</c> does not compile, because <c>null</c> also fits the
+            /// overload that takes a function; this is the way to say it.
+            /// </summary>
+            /// <returns>The value, or <c>default</c>.</returns>
+            public T1? ValueOrDefault() => source.Value switch
+            {
+                Ok<T1> ok => ok.Value,
+                Error => default,
+                _ => throw ResultInternal.Empty(),
+            };
+
         """;
 
     public const string Check =
@@ -1077,6 +1090,11 @@ internal static class Templates
             /// <returns>The value, or the fallback.</returns>
             public async Task<T1> ValueOr(Func<Error, T1> fallback) =>
                 (await source.ConfigureAwait(false)).ValueOr(fallback);
+
+            /// <summary>Leaves the railway with the value, or the type's default on the red track. Works on an async chain: awaits it first.</summary>
+            /// <returns>The value, or <c>default</c>.</returns>
+            public async Task<T1?> ValueOrDefault() =>
+                (await source.ConfigureAwait(false)).ValueOrDefault();
 
         """;
 
