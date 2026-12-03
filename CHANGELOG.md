@@ -7,6 +7,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-03
+
 ### Added
 
 - `ValueOrDefault()`: the value, or `null` for a class (`0` for an `int`). `ValueOr(null)` does not compile,
@@ -120,7 +122,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - Railway.AspNetCore: `error.ToProblem()` and `AddResultProblems()` with configurable status codes.
 - Publishing to GitHub Packages on version tags.
 
-[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/PMinderhoud/railway/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/PMinderhoud/railway/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/PMinderhoud/railway/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/PMinderhoud/railway/compare/v0.1.0...v0.2.0
