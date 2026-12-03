@@ -224,6 +224,10 @@ internal static class CombineSource
         sb.AppendLine("    extension(Result)");
         sb.AppendLine("    {");
 
+        AppendRulesOnly(sb);
+        for (int n = 1; n <= ResultOverloadsGenerator.MaxArity; n++)
+            AppendCombineAllWithRules(sb, n);
+
         for (int n = 2; n <= ResultOverloadsGenerator.MaxArity; n++)
         {
             var range = Enumerable.Range(1, n).ToArray();
@@ -283,5 +287,72 @@ internal static class CombineSource
         sb.AppendLine("    }");
         sb.AppendLine("}");
         return sb.ToString();
+    }
+
+    /// <summary>The rules' errors, in order, added to <c>errors</c>; a default (empty) rule throws.</summary>
+    private const string CollectRuleErrors =
+        """
+                    foreach (var rule in rules)
+                    {
+                        switch (rule.Value)
+                        {
+                            case Ok:
+                                break;
+                            case Error ruleError:
+                                errors.Add(ruleError);
+                                break;
+                            default:
+                                throw ResultInternal.Empty();
+                        }
+                    }
+        """;
+
+    /// <summary><c>Result.CombineAll(rule1, rule2, …)</c>: only rules, so only success or every error.</summary>
+    private static void AppendRulesOnly(StringBuilder sb)
+    {
+        sb.AppendLine("        /// <summary>Checks rules without a value together, collecting every error: success only when all of them succeed.</summary>");
+        sb.AppendLine("        /// <param name=\"rules\">The rules, such as a check that a customer is not blocked.</param>");
+        sb.AppendLine("        public static Result CombineAll(params ReadOnlySpan<Result> rules)");
+        sb.AppendLine("        {");
+        sb.AppendLine("            var errors = new List<Error>();");
+        sb.AppendLine(CollectRuleErrors);
+        sb.AppendLine("            return errors.Count > 0 ? new Result(ErrorAggregation.Combine(errors)) : Result.Success;");
+        sb.AppendLine("        }");
+        sb.AppendLine();
+    }
+
+    /// <summary>
+    /// <c>Result.CombineAll(r1, …, rn, rule1, …)</c>: values first, then rules without a value. A separate
+    /// overload, so the forms without rules stay as they are.
+    /// </summary>
+    private static void AppendCombineAllWithRules(StringBuilder sb, int n)
+    {
+        var range = Enumerable.Range(1, n).ToArray();
+        string typeParams = string.Join(", ", range.Select(i => "T" + i));
+        string valueType = n == 1 ? "T1" : "(" + typeParams + ")";
+        string resultType = "Result<" + valueType + ">";
+        string parameters = string.Join(", ", range.Select(i => $"Result<T{i}> r{i}"));
+        string okChecks = string.Join(" && ", range.Select(i => $"r{i}.Value is Ok<T{i}> o{i}"));
+        string okValue = n == 1 ? "o1.Value" : "(" + string.Join(", ", range.Select(i => $"o{i}.Value")) + ")";
+        string what = n == 1 ? "a result" : $"{n} independent results";
+
+        sb.AppendLine($"        /// <summary>");
+        sb.AppendLine($"        /// Joins {what} and rules without a value, collecting every error, such as each field of a form and a");
+        sb.AppendLine($"        /// rule that the customer is not blocked. The values come first, the rules after them.");
+        sb.AppendLine($"        /// </summary>");
+        foreach (var i in range)
+            sb.AppendLine($"        /// <param name=\"r{i}\">A result whose value goes into the outcome.</param>");
+        sb.AppendLine($"        /// <param name=\"rules\">Rules without a value; their errors are collected with those of the values.</param>");
+        sb.AppendLine($"        public static {resultType} CombineAll<{typeParams}>({parameters}, params ReadOnlySpan<Result> rules)");
+        sb.AppendLine("        {");
+        sb.AppendLine("            var errors = new List<Error>();");
+        foreach (var i in range)
+            sb.AppendLine($"            if (r{i}.Value is Error e{i}) errors.Add(e{i});");
+        sb.AppendLine(CollectRuleErrors);
+        sb.AppendLine($"            if (errors.Count > 0) return new {resultType}(ErrorAggregation.Combine(errors));");
+        sb.AppendLine($"            if ({okChecks}) return new {resultType}(new Ok<{valueType}>({okValue}));");
+        sb.AppendLine("            throw ResultInternal.Empty();");
+        sb.AppendLine("        }");
+        sb.AppendLine();
     }
 }

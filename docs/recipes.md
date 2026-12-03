@@ -39,6 +39,10 @@ private static Result<int> InRange(int value, string field, int min, int max) =>
         : new Result<int>(new ValidationError(field, $"{field} must be between {min} and {max}"));
 ```
 
+A rule without a value, such as `Result EnsureNotBlocked(CreateUser input)`, goes after the values:
+`Result.CombineAll(name, email, age, EnsureNotBlocked(input))`. Its error is collected with the others,
+and the values still come out as one tuple.
+
 Over HTTP this becomes one 400 response listing every field. For the email check, see the
 [contacts sample](../samples/Railway.Samples.Contacts/Contacts.cs).
 

@@ -7,6 +7,14 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- `ValueOrDefault()`: the value, or `null` for a class (`0` for an `int`). `ValueOr(null)` does not compile,
+  because `null` also fits the overload that takes a function.
+- `Result.CombineAll(r1, …, rule1, …)`: rules without a value, such as "the customer is not blocked",
+  join the values and their errors are collected with the rest. `Result.CombineAll(rule1, rule2, …)`
+  checks rules only.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added
