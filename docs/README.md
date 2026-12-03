@@ -17,4 +17,5 @@ the green track (`Ok`) until a step fails and switches it to the red track (`Err
 | [Releasing](releasing.md) | publish a new version (maintainers) |
 
 The [contacts sample](../samples/Railway.Samples.Contacts) is a complete Minimal API that uses all of
-this. CI builds it, so its code always matches the current library.
+this. The [client sample](../samples/Railway.Samples.Contacts.Client) calls it through
+`Railway.Http`. CI builds both, so their code always matches the current library.

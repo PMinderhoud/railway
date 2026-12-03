@@ -51,10 +51,11 @@ The packages are on GitHub Packages, which needs a one-time `nuget.config` and t
 | [Errors](docs/errors.md) | the standard errors, your own errors, transient errors, exceptions |
 | [ASP.NET Core](docs/aspnetcore.md) | ending an endpoint, the problem response, status codes |
 | [HttpClient](docs/http.md) | calling an API: the response as a `Result`, status codes, retries |
-| [Analyzers](docs/analyzers/README.md) | what ROP001 and ROP002 catch and how to fix it |
+| [Analyzers](docs/analyzers/README.md) | what ROP001, ROP002 and ROP003 catch and how to fix it |
 
-The [contacts sample](samples/Railway.Samples.Contacts) is a complete Minimal API; CI builds it, so it
-always matches the current library.
+The [contacts sample](samples/Railway.Samples.Contacts) is a complete Minimal API, and the
+[client sample](samples/Railway.Samples.Contacts.Client) calls it through `Railway.Http` with retries and
+time limits. CI builds both, so they always match the current library.
 
 ## Contributing
 
