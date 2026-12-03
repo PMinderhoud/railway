@@ -11,6 +11,7 @@ Short, complete answers to "how do I…". Each recipe uses only what the library
 - [Run independent lookups in parallel](#run-independent-lookups-in-parallel)
 - [Import a batch and keep the good rows](#import-a-batch-and-keep-the-good-rows)
 - [Log errors without handling them](#log-errors-without-handling-them)
+- [Run a step only when a condition holds](#run-a-step-only-when-a-condition-holds)
 - [Move a method from exceptions to results](#move-a-method-from-exceptions-to-results)
 - [Fail fast at startup](#fail-fast-at-startup)
 
@@ -154,6 +155,32 @@ return await orders.CreateAsync(command)
     .TapError(error => logger.LogWarning("Order not created: {Code}", error.Code))
     .ToHttpCreated(order => $"/orders/{order.Id}");
 ```
+
+## Run a step only when a condition holds
+
+There are no `…If` variants such as `TapIf` or `BindIf`: put the condition in the lambda. A value and
+an error both convert to a result, so the step and the way past it fit in one `?:`:
+
+| Only when the condition holds… | Write |
+| --- | --- |
+| do something on the side | `.Tap(order => { if (order.IsNew) mailer.Welcome(order); })` |
+| run a step that can fail, and keep the value | `.Check(order => order.IsNew ? inventory.Reserve(order) : Result.Success)` |
+| run a step that changes the value | `.Bind(order => order.IsDraft ? Publish(order) : order)` |
+| change the value with a step that cannot fail | `.Map(order => order.IsDraft ? order with { Status = OrderStatus.Open } : order)` |
+| run an async step | `.CheckAsync(order => order.IsNew ? inventory.ReserveAsync(order) : Task.FromResult(Result.Success))` |
+
+The condition is checked for each value when it arrives, so it can read the value itself. To *fail*
+when a condition does not hold, use `Ensure` instead.
+
+To start from a condition, write the same `?:` where the result is expected:
+
+```csharp
+Result<int> age = input >= 18 ? input : new ValidationError("age", "You must be 18 or older");
+Result open = order.IsOpen ? Result.Success : new BusinessRuleError("order.closed");
+```
+
+A value of an interface type does not convert by itself, a C# rule: write `order.ToResult()` for the
+branch that keeps it.
 
 ## Move a method from exceptions to results
 
