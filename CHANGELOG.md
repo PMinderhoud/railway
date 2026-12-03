@@ -7,6 +7,12 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- IntelliSense for the standard errors: what each constructor parameter means and the default message, and
+  `Resource`, `Id`, `RetryAfter`, `Exception`, `Errors` and `IsTransient`. Also for `ErrorResult` and the
+  `ResultProblemOptions` constructor.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

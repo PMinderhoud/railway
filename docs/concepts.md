@@ -28,8 +28,19 @@ string text = result switch
 };
 ```
 
+For one track, the same patterns work in an `if`. There is no `TryGetValue`: this is the same in one
+line, and it can also pick out one error type:
+
+```csharp
+if (result is Ok<User>(var user))
+    greeting = $"Hello {user.Name}";
+
+if (result is NotFoundError notFound)
+    logger.LogInformation("Not found: {Message}", notFound.Message);
+```
+
 For a quick check, `result.IsOk` and `result.IsError` tell the track. To get at the value, prefer a
-chain method or a `switch`.
+chain method or a `switch`: a `switch` must handle both tracks, an `if` lets you forget the other one.
 
 ## Results without a value
 

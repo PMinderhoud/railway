@@ -11,7 +11,7 @@ Every method below runs only on the track it is for and passes the other track t
 | Log or raise an event | [`Tap` / `TapError`](#tap-and-taperror) |
 | Change the error | [`MapError`](#maperror-and-recover) |
 | Get back from an error, such as a fallback | [`Recover`](#maperror-and-recover) |
-| Join independent results | [`Result.Combine` / `CombineAll` / `CombineAsync`](#combine) |
+| Join independent results | [`Result.Combine` / `CombineAll` / `CombineAsync` / `CombineAllAsync`](#combine) |
 | Add a value and keep the previous one | [`r.Combine(x => …)`](#combine) |
 | Drop the value | `WithoutValue()` |
 | Get a plain value at the end | [`Match`, `ValueOr`](#leaving-the-railway) |
@@ -102,6 +102,7 @@ value type, a C# rule for extension methods.
 | the same, for validation | `Result.CombineAll(r1, r2, …)` | all collected | already done |
 | the same, with rules that have no value | `Result.CombineAll(r1, r2, …, rule1, rule2, …)` | all collected | already done |
 | the same, for async steps | `Result.CombineAsync(t1, t2, …)` | first wins | in parallel |
+| the same, for async validation | `Result.CombineAllAsync(t1, t2, …)` | all collected | in parallel |
 | a value based on the current one, keeping both | `r.Combine(x => …)` | first wins | one after another |
 
 ```csharp

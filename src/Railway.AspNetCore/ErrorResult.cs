@@ -21,12 +21,15 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
 {
     internal const string UnexpectedTitle = "Something went wrong";
 
+    /// <summary>The problem response for <paramref name="error"/>. Usually made by <c>error.ToHttpProblem()</c>.</summary>
+    /// <param name="error">The error to answer with.</param>
     public ErrorResult(Error error)
     {
         ArgumentNullException.ThrowIfNull(error);
         Error = error;
     }
 
+    /// <summary>The error this response is for.</summary>
     public Error Error { get; }
 
     /// <summary>
@@ -34,6 +37,8 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
     /// mappings included: a validation problem for 400, a ProblemDetails for the others.
     /// Narrow the list with <c>ProducesError&lt;TError&gt;()</c> on the endpoint.
     /// </summary>
+    /// <param name="method">The endpoint's method; not used.</param>
+    /// <param name="builder">The endpoint the metadata is added to.</param>
     public static void PopulateMetadata(System.Reflection.MethodInfo method, EndpointBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -45,6 +50,11 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
         }
     }
 
+    /// <summary>
+    /// Writes the response: the status from <see cref="ResultProblemOptions"/>, a ProblemDetails body with the error's
+    /// code, and a Retry-After header when the error has one. An unexpected error is logged, and its message hidden.
+    /// </summary>
+    /// <param name="httpContext">The request to answer.</param>
     public async Task ExecuteAsync(HttpContext httpContext)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
