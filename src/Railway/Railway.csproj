@@ -7,7 +7,8 @@
     <Description>Railway Oriented Programming for C# 15, built on union types: Result, Ok, Error and the methods to chain them.</Description>
     <PackageTags>result;railway;rop;union;functional</PackageTags>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- A public member without an XML comment fails the build, so IntelliSense never shows an empty tooltip. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 

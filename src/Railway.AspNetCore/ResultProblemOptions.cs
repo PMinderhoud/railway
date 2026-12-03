@@ -19,6 +19,7 @@ public sealed class ResultProblemOptions
     /// <summary>The standard mappings, used when the app did not call <c>AddResultProblems</c>.</summary>
     public static ResultProblemOptions Default { get; } = new();
 
+    /// <summary>Starts with the standard mappings, such as 404 for a <see cref="NotFoundError"/>; <c>Map</c> adds or replaces one.</summary>
     public ResultProblemOptions()
     {
         Map<ValidationError>(StatusCodes.Status400BadRequest);
