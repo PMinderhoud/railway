@@ -7,6 +7,12 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- Async checks on `Optional<T>`, next to their sync forms: `ValidateAsync(value => Task<Result>)` for a rule
+  without a value, such as "this email is not taken yet", `EnsureAsync(predicate, error)`, and
+  `ValidateAsync(validate, nullError)`, which refuses a provided `null` first.
+
 ## [0.6.0] - 2026-12-05
 
 ### Added

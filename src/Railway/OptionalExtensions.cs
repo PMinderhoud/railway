@@ -139,6 +139,43 @@ public static class OptionalExtensions
                 : NothingProvided<U>();
         }
 
+        /// <summary>
+        /// Like <c>Validate</c>, with an async rule that has no value of its own, such as "this email is not taken yet".
+        /// When nothing was provided there is nothing to check.
+        /// </summary>
+        /// <param name="check">Checks the provided value, which may be <c>null</c>; called and awaited only when a value was provided.</param>
+        /// <returns>This optional, or the error from <paramref name="check"/>.</returns>
+        /// <example>
+        /// <code>
+        /// Result&lt;Optional&lt;string?&gt;&gt; email = await patch.Email.ValidateAsync(email => users.EnsureEmailFreeAsync(email));
+        /// </code>
+        /// </example>
+        public async Task<Result<Optional<T>>> ValidateAsync(Func<T, Task<Result>> check)
+        {
+            ArgumentNullException.ThrowIfNull(check);
+            if (optional.Value is not Set<T> set)
+                return NothingProvided<T>();
+            return (await check(set.Value).ConfigureAwait(false)).Value switch
+            {
+                Ok => new Result<Optional<T>>(new Ok<Optional<T>>(optional)),
+                Error error => new Result<Optional<T>>(error),
+                _ => throw ResultInternal.Empty(),
+            };
+        }
+
+        /// <summary>Like <c>Ensure</c>, with an async rule; when nothing was provided there is nothing to check.</summary>
+        /// <param name="predicate">The rule, for the provided value, which may be <c>null</c>; awaited only when a value was provided.</param>
+        /// <param name="error">The error when the rule does not hold.</param>
+        /// <returns>This optional, or <paramref name="error"/>.</returns>
+        public async Task<Result<Optional<T>>> EnsureAsync(Func<T, Task<bool>> predicate, Error error)
+        {
+            ArgumentNullException.ThrowIfNull(predicate);
+            ArgumentNullException.ThrowIfNull(error);
+            return optional.Value is Set<T> set && !await predicate(set.Value).ConfigureAwait(false)
+                ? new Result<Optional<T>>(error)
+                : new Result<Optional<T>>(new Ok<Optional<T>>(optional));
+        }
+
         /// <summary>Checks a rule on the provided value; when nothing was provided there is nothing to check.</summary>
         /// <param name="predicate">The rule, for the provided value, which may be <c>null</c>.</param>
         /// <param name="error">The error when the rule does not hold.</param>
@@ -192,6 +229,17 @@ public static class OptionalExtensions
             ArgumentNullException.ThrowIfNull(validate);
             return optional.NotNull(nullError).Bind(checkedValue => checkedValue.Validate(validate));
         }
+
+        /// <summary>Refuses a provided <c>null</c>, then validates the value with an async check: <c>NotNull</c> and <c>ValidateAsync</c> in one.</summary>
+        /// <typeparam name="U">The type of the validated value.</typeparam>
+        /// <param name="validate">Validates the provided value; never called with <c>null</c>, and awaited only when a value was provided.</param>
+        /// <param name="nullError">The error when <c>null</c> was provided.</param>
+        /// <returns>The validated value or nothing provided, or the first error.</returns>
+        public Task<Result<Optional<U>>> ValidateAsync<U>(Func<T, Task<Result<U>>> validate, Error nullError)
+        {
+            ArgumentNullException.ThrowIfNull(validate);
+            return optional.NotNull(nullError).BindAsync(checkedValue => checkedValue.ValidateAsync(validate));
+        }
     }
 
     extension<T>(Optional<T?> optional) where T : struct
@@ -221,6 +269,17 @@ public static class OptionalExtensions
         {
             ArgumentNullException.ThrowIfNull(validate);
             return optional.NotNull(nullError).Bind(checkedValue => checkedValue.Validate(validate));
+        }
+
+        /// <summary>Refuses a provided <c>null</c>, then validates the value with an async check: <c>NotNull</c> and <c>ValidateAsync</c> in one.</summary>
+        /// <typeparam name="U">The type of the validated value.</typeparam>
+        /// <param name="validate">Validates the provided value; never called with <c>null</c>, and awaited only when a value was provided.</param>
+        /// <param name="nullError">The error when <c>null</c> was provided.</param>
+        /// <returns>The validated value or nothing provided, or the first error.</returns>
+        public Task<Result<Optional<U>>> ValidateAsync<U>(Func<T, Task<Result<U>>> validate, Error nullError)
+        {
+            ArgumentNullException.ThrowIfNull(validate);
+            return optional.NotNull(nullError).BindAsync(checkedValue => checkedValue.ValidateAsync(validate));
         }
     }
 

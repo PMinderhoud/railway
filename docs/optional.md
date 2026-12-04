@@ -68,9 +68,12 @@ Each check runs only when a value was provided; `Unset` passes through as a succ
 | `Validate(value => Result<U>)` | checks and converts the value: `Result<Optional<U>>` |
 | `Validate(value => Result)` | checks with a rule that has no value: `Result<Optional<T>>` |
 | `ValidateAsync(value => Task<Result<U>>)` | the same, with an async check such as a database lookup |
+| `ValidateAsync(value => Task<Result>)` | an async rule without a value, such as "this email is not taken yet" |
 | `Ensure(predicate, error)` | checks a rule: `Result<Optional<T>>` |
+| `EnsureAsync(predicate, error)` | the same, with an async rule |
 | `NotNull(error)` | refuses a provided `null`, for a field that may be left out but not cleared |
 | `Validate(validate, nullError)` | `NotNull`, then `Validate` |
+| `ValidateAsync(validate, nullError)` | `NotNull`, then `ValidateAsync` |
 | `ToResult(errorIfUnset)` | makes the field required: `Result<T>` |
 
 Check every field of a PATCH at once with `Result.CombineAll`, so the client gets every problem in one

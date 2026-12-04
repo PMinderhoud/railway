@@ -190,6 +190,95 @@ public class OptionalTests
     }
 
     [Fact]
+    public async Task ValidateAsync_with_a_rule_keeps_the_optional_and_awaits_only_when_set()
+    {
+        int calls = 0;
+        async Task<Result> NotTaken(string? email)
+        {
+            calls++;
+            await Task.Yield();
+            return email == "taken@example.com" ? new ConflictError("Email is taken") : Result.Success;
+        }
+
+        Optional<string?> taken = "taken@example.com";
+        Assert.Equal("Set(Ada)", Outcome(await Name.ValidateAsync(NotTaken)));
+        Assert.Equal("Set(null)", Outcome(await Cleared.ValidateAsync(NotTaken)));
+        Assert.Equal("Unset", Outcome(await Missing.ValidateAsync(NotTaken)));
+        Assert.Equal("error conflict", Outcome(await taken.ValidateAsync(NotTaken)));
+        Assert.Equal(3, calls);
+    }
+
+    [Fact]
+    public async Task An_async_lambda_picks_the_rule_or_the_conversion_by_what_it_returns()
+    {
+        Result<Optional<string?>> rule = await Name.ValidateAsync(async text => { await Task.Yield(); return Result.Success; });
+        Result<Optional<int>> conversion = await Name.ValidateAsync(async text => { await Task.Yield(); return (Result<int>)text!.Length; });
+
+        Assert.Equal("Set(Ada)", Outcome(rule));
+        Assert.Equal("Set(3)", Outcome(conversion));
+    }
+
+    [Fact]
+    public async Task EnsureAsync_checks_only_when_set()
+    {
+        var error = new ValidationError("name", "Too short");
+        int calls = 0;
+        async Task<bool> LongEnough(string? s)
+        {
+            calls++;
+            await Task.Yield();
+            return s is { Length: >= 3 };
+        }
+
+        Optional<string?> tooShort = "Al";
+        Assert.Equal("Set(Ada)", Outcome(await Name.EnsureAsync(LongEnough, error)));
+        Assert.Equal("error validation", Outcome(await Cleared.EnsureAsync(LongEnough, error)));
+        Assert.Equal("Unset", Outcome(await Missing.EnsureAsync(LongEnough, error)));
+        Assert.Equal("error validation", Outcome(await tooShort.EnsureAsync(LongEnough, error)));
+        Assert.Equal(3, calls);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_with_a_null_error_does_NotNull_then_the_async_check()
+    {
+        var nullError = new ValidationError("age", "Cannot be cleared");
+        int calls = 0;
+        async Task<Result<int>> Parse(string text)
+        {
+            calls++;
+            await Task.Yield();
+            return ParseAge(text);
+        }
+
+        Optional<string?> valid = "42";
+        Assert.Equal("Set(42)", Outcome(await valid.ValidateAsync(Parse, nullError)));
+        Assert.Same(nullError, R.Error(await Cleared.ValidateAsync(Parse, nullError)));
+        Assert.Equal("Unset", Outcome(await Missing.ValidateAsync(Parse, nullError)));
+        Assert.Equal("error validation", Outcome(await Name.ValidateAsync(Parse, nullError)));
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_with_a_null_error_for_a_value_type()
+    {
+        var nullError = new ValidationError("age", "Cannot be cleared");
+        static async Task<Result<int>> Adult(int age)
+        {
+            await Task.Yield();
+            return age >= 18 ? age : new ValidationError("age", "Too young");
+        }
+
+        Optional<int?> adult = 30;
+        Optional<int?> child = 12;
+        Optional<int?> cleared = null;
+
+        Assert.Equal("Set(30)", Outcome(await adult.ValidateAsync(Adult, nullError)));
+        Assert.Equal("error validation", Outcome(await child.ValidateAsync(Adult, nullError)));
+        Assert.Equal("Unset", Outcome(await default(Optional<int?>).ValidateAsync(Adult, nullError)));
+        Assert.Same(nullError, R.Error(await cleared.ValidateAsync(Adult, nullError)));
+    }
+
+    [Fact]
     public void Ensure_checks_only_when_set()
     {
         var error = new ValidationError("name", "Too short");
