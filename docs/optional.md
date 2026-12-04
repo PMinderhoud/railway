@@ -116,8 +116,9 @@ Converters are registered without reflection. The Railway source generator regis
 `Optional<X>` it finds in your code when your assembly loads. Two things are left to you:
 
 - **List each value type in your `JsonSerializerContext`.** A source-generated context does not look
-  inside a type with its own converter, so next to the DTO it needs the types inside its Optionals. The
-  error message names the attribute to add.
+  inside a type with its own converter, so next to the DTO it needs the types inside its Optionals.
+  Analyzer [ROP005](analyzers/ROP005.md) warns about each one that is missing, and the runtime error
+  names the attribute to add.
 
   ```csharp
   [JsonSerializable(typeof(ContactPatch))]

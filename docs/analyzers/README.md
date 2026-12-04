@@ -9,6 +9,7 @@ Visual Studio or Rider opens its page here.
 | [ROP002](ROP002.md) | Warning | a `Result<T>` holds an `Error`, an `Ok` or another `Result`, or an `Optional<T>` holds an `Optional`, `Set` or `Unset` |
 | [ROP003](ROP003.md) | Warning | a `Result`, or a task of one, is returned and then ignored |
 | [ROP004](ROP004.md) | Warning | a type with an `Optional` is written as JSON without `WithOptionalSupport()` |
+| [ROP005](ROP005.md) | Warning | a source-generated JSON context lacks the value type of an `Optional` |
 
 ## Changing the severity
 

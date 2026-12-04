@@ -6,3 +6,4 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 ROP004  | Usage    | Warning  | OptionalSerializationAnalyzer
+ROP005  | Usage    | Warning  | OptionalContextAnalyzer
