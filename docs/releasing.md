@@ -2,7 +2,7 @@
 
 Releases are made by pushing a version tag. The Publish workflow takes the version from the tag,
 builds and tests the solution, publishes and runs a test app with native AOT, checks that the `Railway`
-package ships the analyzers, and pushes `Railway`, `Railway.AspNetCore` and `Railway.Http` to GitHub
+package ships the analyzers, and pushes `Railway`, `Railway.AspNetCore`, `Railway.AspNetCore.OpenApi` and `Railway.Http` to GitHub
 Packages.
 
 ```bash

@@ -28,6 +28,7 @@ Requires .NET 11 (C# 15).
 dotnet add package Railway
 dotnet add package Railway.AspNetCore   # for web apps
 dotnet add package Railway.Http         # for calling an API with HttpClient
+dotnet add package Railway.AspNetCore.OpenApi   # for Optional<T> in an OpenAPI document
 ```
 
 The packages are on GitHub Packages, which needs a one-time `nuget.config` and token; see
@@ -38,6 +39,7 @@ The packages are on GitHub Packages, which needs a one-time `nuget.config` and t
 | `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, every chain method, analyzers ROP001 to ROP003 |
 | `Railway.AspNetCore` | `ToHttpResult()` / `ToHttpCreated(…)` to end a chain as a response, `error.ToHttpProblem()`, `AddResultProblems()` for status codes |
 | `Railway.Http` | `ToResultAsync()` on an `HttpClient` response: the value, or the matching error from the status and ProblemDetails body |
+| `Railway.AspNetCore.OpenApi` | `AddOptionalSupport()`: describes `Optional<T>` properties in the OpenAPI document |
 
 ## Documentation
 
