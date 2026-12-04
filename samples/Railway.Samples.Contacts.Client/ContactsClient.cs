@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Railway;
 using Railway.Http;
 
@@ -12,9 +14,14 @@ public sealed record ContactSummary(Guid Id, string FullName, string Email);
 /// <summary>What the API accepts to create a contact.</summary>
 public sealed record CreateContact(string? FirstName, string? LastName, string? Email);
 
+/// <summary>What the API accepts to change a contact: leave a field Unset to keep it, set it to null to clear it.</summary>
+public sealed record ContactPatch(Optional<string?> FirstName = default, Optional<string?> LastName = default, Optional<string?> Email = default);
+
 /// <summary>Source-generated JSON, so the client also works with native AOT.</summary>
 [JsonSerializable(typeof(ContactSummary))]
 [JsonSerializable(typeof(CreateContact))]
+[JsonSerializable(typeof(ContactPatch))]
+[JsonSerializable(typeof(string))]   // a source-generated context does not look inside an Optional
 [JsonSourceGenerationOptions(System.Text.Json.JsonSerializerDefaults.Web)]
 public sealed partial class ClientJson : JsonSerializerContext;
 
@@ -46,6 +53,19 @@ public sealed class ContactsClient(HttpClient http, RetryOptions retry)
     /// </summary>
     public Task<Result<ContactSummary>> CreateAsync(CreateContact command, CancellationToken cancellationToken) =>
         http.PostAsJsonAsync("contacts", command, ClientJson.Default.CreateContact, cancellationToken)
+            .ToResultAsync(ClientJson.Default.ContactSummary, cancellationToken);
+
+    /// <summary>
+    /// The JSON contract for a PATCH, from options with <c>WithOptionalSupport()</c>: an Unset field is left out of the
+    /// body, so the API keeps its value. <c>ClientJson.Default.ContactPatch</c> directly would throw on an Unset field,
+    /// and analyzer ROP004 warns about that.
+    /// </summary>
+    private static readonly JsonTypeInfo<ContactPatch> PatchJson =
+        new JsonSerializerOptions { TypeInfoResolver = ClientJson.Default }.WithOptionalSupport().GetTypeInfo<ContactPatch>();
+
+    /// <summary>Changes only the fields that are set in <paramref name="patch"/>. Not retried, like a create.</summary>
+    public Task<Result<ContactSummary>> UpdateAsync(Guid id, ContactPatch patch, CancellationToken cancellationToken) =>
+        http.PatchAsJsonAsync($"contacts/{id}", patch, PatchJson, cancellationToken)
             .ToResultAsync(ClientJson.Default.ContactSummary, cancellationToken);
 }
 

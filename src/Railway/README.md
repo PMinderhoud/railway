@@ -27,9 +27,12 @@ Requires .NET 11 (C# 15).
   code and a transient flag.
 - List methods: `Sequence`, `Traverse`, `Partition`, their collect-every-error variants, and parallel
   variants with a limit for batches of calls.
+- [`Optional<T>`](https://github.com/PMinderhoud/railway/blob/main/docs/optional.md) for PATCH requests:
+  tells a field that was left out from one that was cleared, with JSON support that works with native AOT.
 - Analyzers [ROP001](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP001.md),
-  [ROP002](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP002.md) and
-  [ROP003](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP003.md), which catch the
+  [ROP002](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP002.md), [ROP003](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP003.md),
+  [ROP004](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP004.md) and
+  [ROP005](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP005.md), which catch the
   mistakes that compile but turn a failure into a success.
 
 For web apps, add [Railway.AspNetCore](https://github.com/PMinderhoud/railway/blob/main/docs/aspnetcore.md)

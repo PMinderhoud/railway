@@ -19,12 +19,20 @@ public sealed record ContactSummary(Guid Id, string FullName, string Email);
 /// <summary>What the API accepts to create a contact.</summary>
 public sealed record CreateContact(string? FirstName, string? LastName, string? Email);
 
+/// <summary>
+/// What the API accepts to change a contact: a field that is left out is Unset and keeps its value, a field sent as
+/// null is Set(null) and clears it.
+/// </summary>
+public sealed record ContactPatch(Optional<string?> FirstName, Optional<string?> LastName, Optional<string?> Email);
+
 /// <summary>The repository owns "not found" and "already exists".</summary>
 public interface IContactRepository
 {
     Task<Result<Contact>> FindAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<Result> AddAsync(Contact contact, CancellationToken cancellationToken = default);
+
+    Task<Result> UpdateAsync(Contact contact, CancellationToken cancellationToken = default);
 }
 
 public sealed class InMemoryContactRepository : IContactRepository
@@ -44,6 +52,14 @@ public sealed class InMemoryContactRepository : IContactRepository
         return Task.FromResult(_contacts.TryAdd(contact.Id, contact)
             ? Result.Success
             : new ConflictError($"Contact {contact.Id} already exists"));
+    }
+
+    public Task<Result> UpdateAsync(Contact contact, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_contacts.TryGetValue(contact.Id, out var current) && _contacts.TryUpdate(contact.Id, contact, current)
+            ? Result.Success
+            : new NotFoundError("Contact", contact.Id));
     }
 }
 
@@ -85,4 +101,20 @@ public sealed class ContactService(IContactRepository contacts)
             .BindAsync(valid => contacts.AddAsync(contact, cancellationToken)
                 .Map(() => new ContactSummary(valid.Id, valid.FullName, valid.Email)));
     }
+
+    /// <summary>
+    /// A PATCH: each field that was left out keeps its current value, then the whole contact is checked by the same rules
+    /// as a new one. Clearing the first name, by sending null, therefore fails with "First name is required".
+    /// </summary>
+    public Task<Result<ContactSummary>> UpdateAsync(Guid id, ContactPatch patch, CancellationToken cancellationToken = default) =>
+        contacts.FindAsync(id, cancellationToken)
+            .Map(current => current with
+            {
+                FirstName = patch.FirstName.ValueOr(current.FirstName),
+                LastName = patch.LastName.ValueOr(current.LastName),
+                Email = patch.Email.ValueOr(current.Email),
+            })
+            .Bind(ContactValidator.Validate)
+            .CheckAsync(valid => contacts.UpdateAsync(new Contact(valid.Id, valid.FirstName, valid.LastName, valid.Email), cancellationToken))
+            .Map(valid => new ContactSummary(valid.Id, valid.FullName, valid.Email));
 }

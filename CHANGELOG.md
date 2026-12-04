@@ -7,6 +7,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
 ### Added
 
 - `Optional<T>`: whether a value was provided, mainly for PATCH requests. `Unset` keeps the current value,
@@ -25,6 +27,13 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   `Railway.Http` reads `Optional` responses without setup.
 - The `Railway.AspNetCore.OpenApi` package: `AddOptionalSupport()` on `OpenApiOptions` describes an
   `Optional<T>` property exactly like a plain `T` property, and not as required.
+- Analyzer ROP004: warns when a type with an `Optional` is written as JSON without `WithOptionalSupport()`,
+  without options or through a source-generated context directly, where an `Unset` property would throw.
+- Analyzer ROP002 also warns about `Optional<Optional<T>>`, `Optional<Set<T>>` and `Optional<Unset>`.
+- Analyzer ROP005: warns when a source-generated `JsonSerializerContext` reaches an `Optional<X>` but never
+  generates the metadata for `X`, which would fail at runtime.
+- Documentation for `Optional<T>` in `docs/optional.md`, a PATCH recipe, and `PATCH /contacts/{id}` in the
+  contacts sample, which its client sample calls.
 - IntelliSense for the standard errors: what each constructor parameter means and the default message, and
   `Resource`, `Id`, `RetryAfter`, `Exception`, `Errors` and `IsTransient`. Also for `ErrorResult` and the
   `ResultProblemOptions` constructor.
@@ -144,7 +153,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - Railway.AspNetCore: `error.ToProblem()` and `AddResultProblems()` with configurable status codes.
 - Publishing to GitHub Packages on version tags.
 
-[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/PMinderhoud/railway/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/PMinderhoud/railway/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/PMinderhoud/railway/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/PMinderhoud/railway/compare/v0.2.0...v0.3.0

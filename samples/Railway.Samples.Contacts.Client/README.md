@@ -20,6 +20,12 @@ Create Ada and read her back:
 
 Create a contact without a last name and with a bad email:
   invalid: lastName: Last name is required; email: Email address is not valid
+
+Create Alan, then change only his email:
+  ok: Alan Turing <alan@turing.dev>
+
+Try to clear Alan's first name:
+  invalid: firstName: First name is required
 ```
 
 That is the output with `--flaky`, which answers the first two requests with a simulated 503 and

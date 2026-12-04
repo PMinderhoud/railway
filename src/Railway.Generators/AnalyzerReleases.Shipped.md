@@ -17,3 +17,12 @@ ROP002  | Usage    | Warning  | ResultOfRailwayTypeAnalyzer
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 ROP003  | Usage    | Warning  | IgnoredResultAnalyzer
+
+## Release 0.6.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+ROP004  | Usage    | Warning  | OptionalSerializationAnalyzer
+ROP005  | Usage    | Warning  | OptionalContextAnalyzer

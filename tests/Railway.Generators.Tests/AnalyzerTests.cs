@@ -50,7 +50,7 @@ public class AnalyzerTests
 
     private static Task VerifyAsync(string source) => VerifyAsync<ToResultOnResultAnalyzer>(source);
 
-    private static Task VerifyAsync<TAnalyzer>(string source, string stubs = Stubs)
+    private static Task VerifyAsync<TAnalyzer>(string source, string stubs = Stubs, params DiagnosticResult[] expected)
         where TAnalyzer : Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer, new()
     {
         var test = new CSharpAnalyzerTest<TAnalyzer, DefaultVerifier>
@@ -59,6 +59,7 @@ public class AnalyzerTests
         };
         test.TestState.Sources.Add(stubs);
         test.TestState.Sources.Add(source);
+        test.ExpectedDiagnostics.AddRange(expected);
         return test.RunAsync();
     }
 
@@ -134,6 +135,50 @@ public class AnalyzerTests
         using Railway;
         class C { void M(Result<int> r) { var same = r.ToResult(); } }
         """, ExtensionBlockStubs);
+
+    private const string OptionalCaseStubs = Stubs + """
+        namespace Railway
+        {
+            public readonly struct Optional<T> { }
+            public sealed record class Set<T>(T Value);
+            public sealed record class Unset { }
+        }
+        """;
+
+    [Fact]
+    public Task Rop002_warns_for_an_Optional_of_an_Optional() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using Railway;
+        class C { {|#0:Optional<Optional<int>>|} M() => default; }
+        """, OptionalCaseStubs, new DiagnosticResult(ResultOfRailwayTypeAnalyzer.DiagnosticId, Microsoft.CodeAnalysis.DiagnosticSeverity.Warning)
+            .WithLocation(0).WithArguments("Optional<Optional<int>>", "its own provided and not-provided states mix with those of the outer Optional"));
+
+    [Fact]
+    public Task Rop002_warns_for_an_Optional_of_Set_or_Unset() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using Railway;
+        class C
+        {
+            {|ROP002:Optional<Set<int>>|} A;
+            {|ROP002:Optional<Unset>|} B;
+        }
+        """, OptionalCaseStubs);
+
+    [Fact]
+    public Task Rop002_no_warning_for_an_Optional_of_a_domain_value_or_a_Result() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using Railway;
+        class C
+        {
+            Optional<int> A;
+            Optional<string?> B;
+            Result<Optional<int>> C2;
+        }
+        """, OptionalCaseStubs);
+
+    [Fact]
+    public Task Rop002_still_explains_the_Result_case() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using Railway;
+        class C { {|#0:Result<Error>|} M() => default; }
+        """, Stubs, new DiagnosticResult(ResultOfRailwayTypeAnalyzer.DiagnosticId, Microsoft.CodeAnalysis.DiagnosticSeverity.Warning)
+            .WithLocation(0).WithArguments("Result<Error>", "an Error assigned to it lands on the green track"));
 
     // Optional<T>.ToResult(error) changes the type (Optional<T> to Result<T>), so it is not a double wrap. The general
     // ToResult() on an Optional gives Result<Optional<T>>, which is not a Railway type in a Result either.

@@ -28,6 +28,16 @@ internal static class RailwayTypes
         && type.TypeArguments.Length == 1
         && IsRailwayNamespace(type.ContainingNamespace);
 
+    /// <summary>True for <c>Railway.Optional&lt;T&gt;</c> itself.</summary>
+    public static bool IsOptional(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "Optional", TypeArguments.Length: 1 }
+        && IsRailwayNamespace(type.ContainingNamespace);
+
+    /// <summary>Optional&lt;T&gt;, Set&lt;T&gt; or Unset: the types an Optional is made of.</summary>
+    public static bool IsOptionalCase(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "Optional" or "Set" or "Unset" }
+        && IsRailwayNamespace(type.ContainingNamespace);
+
     public static bool IsRailwayNamespace(INamespaceSymbol? ns) =>
         ns is { Name: "Railway" } && ns.ContainingNamespace is { IsGlobalNamespace: true };
 }

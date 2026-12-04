@@ -19,8 +19,11 @@ public sealed class Holder<T>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 internal sealed partial class PatchJson : JsonSerializerContext;
 
+// Lacks the value types on purpose, to test the runtime error that ROP005 warns about at compile time.
+#pragma warning disable ROP005
 [JsonSerializable(typeof(ContactPatch))]
 internal sealed partial class ContextWithoutValueTypes : JsonSerializerContext;
+#pragma warning restore ROP005
 
 public class OptionalJsonTests
 {

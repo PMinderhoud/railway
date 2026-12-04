@@ -37,6 +37,18 @@ Console.WriteLine();
 Console.WriteLine("Create a contact without a last name and with a bad email:");
 Show(await contacts.CreateAsync(new CreateContact("Grace", null, "not-an-email"), cancellationToken));
 
+// PATCH sends only the fields that are set: the names are left out, so the API keeps them.
+Console.WriteLine();
+Console.WriteLine("Create Alan, then change only his email:");
+Show(await contacts.CreateAsync(new CreateContact("Alan", "Turing", "alan@example.com"), cancellationToken)
+    .BindAsync(created => contacts.UpdateAsync(created.Id, new ContactPatch(Email: "alan@turing.dev"), cancellationToken)));
+
+// Sending null clears a field; the API refuses to clear a first name.
+Console.WriteLine();
+Console.WriteLine("Try to clear Alan's first name:");
+Show(await contacts.CreateAsync(new CreateContact("Alan", "Turing", "alan@example.com"), cancellationToken)
+    .BindAsync(created => contacts.UpdateAsync(created.Id, new ContactPatch(FirstName: null), cancellationToken)));
+
 static void Show(Result<ContactSummary> result) => result.Switch(
     contact => Console.WriteLine($"  ok: {contact.FullName} <{contact.Email}>"),
     error => Console.WriteLine(error switch
