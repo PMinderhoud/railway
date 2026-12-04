@@ -22,7 +22,7 @@ compiler warns:
 ```csharp
 string text = result switch
 {
-    Ok<User> ok => ok.Value.Name,
+    Ok<User>(var user) => user.Name,
     Error error => error.Message,
     null => "empty",          // a default(Result<T>) holds neither
 };
@@ -92,6 +92,12 @@ without one.
 
 C# never applies user-defined conversions from an interface type, so `return user;` does not compile
 when `user` is an `IUser`. Use `return user.ToResult();` there.
+
+### `Ok<T> x` is the wrapper, not the value
+
+In `Ok<int> i => $"number: {i}"`, `i` is the whole `Ok<int>`, so this prints `number: Ok { Value = 5 }`.
+It compiles without a warning. Unpack the value in the pattern instead: `Ok<int>(var i)` gives the
+`int`, and prints `number: 5`.
 
 ### A default result is empty
 
