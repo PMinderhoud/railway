@@ -6,8 +6,9 @@ Visual Studio or Rider opens its page here.
 | Rule | Severity | Warns when |
 | --- | --- | --- |
 | [ROP001](ROP001.md) | Warning | `ToResult()` would wrap something that already is a `Result`, an `Ok` or an `Error` |
-| [ROP002](ROP002.md) | Warning | a `Result<T>` holds an `Error`, an `Ok` or another `Result` as its value |
+| [ROP002](ROP002.md) | Warning | a `Result<T>` holds an `Error`, an `Ok` or another `Result`, or an `Optional<T>` holds an `Optional`, `Set` or `Unset` |
 | [ROP003](ROP003.md) | Warning | a `Result`, or a task of one, is returned and then ignored |
+| [ROP004](ROP004.md) | Warning | a type with an `Optional` is written as JSON without `WithOptionalSupport()` |
 
 ## Changing the severity
 

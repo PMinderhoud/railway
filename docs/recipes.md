@@ -12,6 +12,7 @@ Short, complete answers to "how do I…". Each recipe uses only what the library
 - [Import a batch and keep the good rows](#import-a-batch-and-keep-the-good-rows)
 - [Log errors without handling them](#log-errors-without-handling-them)
 - [Run a step only when a condition holds](#run-a-step-only-when-a-condition-holds)
+- [Apply a PATCH](#apply-a-patch)
 - [Move a method from exceptions to results](#move-a-method-from-exceptions-to-results)
 - [Fail fast at startup](#fail-fast-at-startup)
 
@@ -185,6 +186,37 @@ Result open = order.IsOpen ? Result.Success : new BusinessRuleError("order.close
 
 A value of an interface type does not convert by itself, a C# rule: write `order.ToResult()` for the
 branch that keeps it.
+
+## Apply a PATCH
+
+Take an [`Optional`](optional.md) per field: left out keeps the value, `null` clears it. Keep each
+field that was left out, then check the whole result with the same rules as a new one:
+
+```csharp
+public sealed record ContactPatch(Optional<string?> FirstName, Optional<string?> LastName, Optional<string?> Email);
+
+public Task<Result<ContactSummary>> UpdateAsync(Guid id, ContactPatch patch, CancellationToken cancellationToken) =>
+    contacts.FindAsync(id, cancellationToken)
+        .Map(current => current with
+        {
+            FirstName = patch.FirstName.ValueOr(current.FirstName),
+            LastName = patch.LastName.ValueOr(current.LastName),
+            Email = patch.Email.ValueOr(current.Email),
+        })
+        .Bind(ContactValidator.Validate)
+        .CheckAsync(valid => contacts.UpdateAsync(new Contact(valid.Id, valid.FirstName, valid.LastName, valid.Email), cancellationToken))
+        .Map(valid => new ContactSummary(valid.Id, valid.FullName, valid.Email));
+```
+
+```csharp
+app.MapPatch("/contacts/{id:guid}", (Guid id, ContactPatch patch, ContactService service, CancellationToken ct) =>
+    service.UpdateAsync(id, patch, ct).ToHttpResult());
+```
+
+Reading the body needs no setup. A cleared first name then fails like a missing one, with one 400
+listing every invalid field. Where a field may be left out but never cleared, refuse `null` up front
+with `patch.FirstName.NotNull(error)`.
+The [contacts sample](../samples/Railway.Samples.Contacts/Contacts.cs) has this endpoint.
 
 ## Move a method from exceptions to results
 

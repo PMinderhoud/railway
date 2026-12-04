@@ -13,6 +13,7 @@ the green track (`Ok`) until a step fails and switches it to the red track (`Err
 | [Errors](errors.md) | pick a standard error, define your own, handle transient errors and exceptions |
 | [ASP.NET Core](aspnetcore.md) | return a chain from an endpoint and control the status codes |
 | [HttpClient](http.md) | call an API and get its response, or its error, as a `Result` |
+| [Optional](optional.md) | take a PATCH: tell a field left out from one cleared, and send or describe it |
 | [Analyzers](analyzers/README.md) | understand a ROP warning and fix it |
 | [Releasing](releasing.md) | publish a new version (maintainers) |
 

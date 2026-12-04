@@ -25,6 +25,11 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   `Railway.Http` reads `Optional` responses without setup.
 - The `Railway.AspNetCore.OpenApi` package: `AddOptionalSupport()` on `OpenApiOptions` describes an
   `Optional<T>` property exactly like a plain `T` property, and not as required.
+- Analyzer ROP004: warns when a type with an `Optional` is written as JSON without `WithOptionalSupport()`,
+  without options or through a source-generated context directly, where an `Unset` property would throw.
+- Analyzer ROP002 also warns about `Optional<Optional<T>>`, `Optional<Set<T>>` and `Optional<Unset>`.
+- Documentation for `Optional<T>` in `docs/optional.md`, a PATCH recipe, and `PATCH /contacts/{id}` in the
+  contacts sample, which its client sample calls.
 - IntelliSense for the standard errors: what each constructor parameter means and the default message, and
   `Resource`, `Id`, `RetryAfter`, `Exception`, `Errors` and `IsTransient`. Also for `ErrorResult` and the
   `ResultProblemOptions` constructor.

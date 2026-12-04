@@ -36,7 +36,7 @@ The packages are on GitHub Packages, which needs a one-time `nuget.config` and t
 
 | Package | What it holds |
 | --- | --- |
-| `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, every chain method, analyzers ROP001 to ROP003 |
+| `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, every chain method, `Optional<T>` for PATCH, analyzers ROP001 to ROP004 |
 | `Railway.AspNetCore` | `ToHttpResult()` / `ToHttpCreated(…)` to end a chain as a response, `error.ToHttpProblem()`, `AddResultProblems()` for status codes |
 | `Railway.Http` | `ToResultAsync()` on an `HttpClient` response: the value, or the matching error from the status and ProblemDetails body |
 | `Railway.AspNetCore.OpenApi` | `AddOptionalSupport()`: describes `Optional<T>` properties in the OpenAPI document |
@@ -53,7 +53,8 @@ The packages are on GitHub Packages, which needs a one-time `nuget.config` and t
 | [Errors](docs/errors.md) | the standard errors, your own errors, transient errors, exceptions |
 | [ASP.NET Core](docs/aspnetcore.md) | ending an endpoint, the problem response, status codes |
 | [HttpClient](docs/http.md) | calling an API: the response as a `Result`, status codes, retries |
-| [Analyzers](docs/analyzers/README.md) | what ROP001, ROP002 and ROP003 catch and how to fix it |
+| [Optional](docs/optional.md) | `Optional<T>` for PATCH: provided, cleared or left out; JSON, AOT and OpenAPI |
+| [Analyzers](docs/analyzers/README.md) | what ROP001 to ROP004 catch and how to fix it |
 
 The [contacts sample](samples/Railway.Samples.Contacts) is a complete Minimal API, and the
 [client sample](samples/Railway.Samples.Contacts.Client) calls it through `Railway.Http` with retries and
