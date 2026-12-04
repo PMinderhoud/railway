@@ -20,6 +20,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Railway.AspNetCore\Railway.AspNetCore.csproj" />
     <ProjectReference Include="..\..\src\Railway.Http\Railway.Http.csproj" />
+    <!-- The generators and analyzers, as a package reference to Railway brings them: they register the Optional<X> converters. -->
+    <ProjectReference Include="..\..\src\Railway.Generators\Railway.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>
