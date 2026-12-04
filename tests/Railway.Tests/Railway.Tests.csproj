@@ -4,6 +4,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- A switch that misses a case fails the build, so OptionalTests proves a Set and an Unset arm are enough. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8655</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

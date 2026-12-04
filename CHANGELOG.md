@@ -9,6 +9,13 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ### Added
 
+- `Optional<T>`: whether a value was provided, mainly for PATCH requests. `Unset` keeps the current value,
+  `Set(null)` clears it and `Set(value)` uses it. A union struct, so `default` is `Unset`, a `switch` needs
+  only a `Set<T>` and an `Unset` case, and `Optional<string?> x = null;` is `Set(null)`.
+- Methods on `Optional<T>`: `IsSet`, `IsUnset`, `TryGetValue(out var value)`, `ValueOr`, `Match`, `Tap` and
+  `Map`, and a bridge to `Result`: `Validate`, `ValidateAsync` and `Ensure` check only a provided value,
+  `ToResult(errorIfUnset)` makes a field required, and `NotNull(error)` refuses a provided `null`, also
+  combined as `Validate(validate, nullError)`.
 - IntelliSense for the standard errors: what each constructor parameter means and the default message, and
   `Resource`, `Id`, `RetryAfter`, `Exception`, `Errors` and `IsTransient`. Also for `ErrorResult` and the
   `ResultProblemOptions` constructor.

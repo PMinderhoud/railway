@@ -134,4 +134,35 @@ public class AnalyzerTests
         using Railway;
         class C { void M(Result<int> r) { var same = r.ToResult(); } }
         """, ExtensionBlockStubs);
+
+    // Optional<T>.ToResult(error) changes the type (Optional<T> to Result<T>), so it is not a double wrap. The general
+    // ToResult() on an Optional gives Result<Optional<T>>, which is not a Railway type in a Result either.
+    private const string OptionalStubs = ExtensionBlockStubs + """
+        namespace Railway
+        {
+            public struct Optional<T> { }
+
+            public static class OptionalExtensions
+            {
+                extension<T>(Optional<T> optional)
+                {
+                    public Result<T> ToResult(Error errorIfUnset) => default;
+                }
+            }
+        }
+        """;
+
+    [Fact]
+    public Task Rop001_no_warning_for_ToResult_on_an_Optional() => VerifyAsync<ToResultOnResultAnalyzer>("""
+        using Railway;
+        class C
+        {
+            void M(Optional<int> age, Optional<string?> name)
+            {
+                var required = age.ToResult(new Error());
+                var nullable = name.ToResult(new Error());
+                var wrapped = age.ToResult();
+            }
+        }
+        """, OptionalStubs);
 }
