@@ -48,6 +48,15 @@ public static class OptionalExtensions
             return optional.Value is Set<T> set ? set.Value : current();
         }
 
+        /// <summary>
+        /// The provided value, or the type's default when nothing was provided: <c>null</c> for a class, <c>0</c> for an
+        /// <c>int</c>. <c>ValueOr(null)</c> does not compile, because <c>null</c> also fits the overload that takes a
+        /// function; this is the way to say it. A provided <c>null</c> and nothing provided both give <c>null</c>, so use
+        /// <c>ValueOr</c> or a <c>switch</c> where that difference matters, as in a PATCH.
+        /// </summary>
+        /// <returns>The provided value, which may be <c>null</c>, or <c>default</c>.</returns>
+        public T? ValueOrDefault() => optional.Value is Set<T> set ? set.Value : default;
+
         /// <summary>One function per case, and a plain value back.</summary>
         /// <typeparam name="TOut">The type both functions return.</typeparam>
         /// <param name="set">Called with the provided value, which may be <c>null</c>.</param>

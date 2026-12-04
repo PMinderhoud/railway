@@ -104,6 +104,18 @@ public class OptionalTests
     }
 
     [Fact]
+    public void ValueOrDefault_gives_the_value_or_the_default()
+    {
+        Assert.Equal(new[] { "Ada", null, null }, new[] { Name.ValueOrDefault(), Cleared.ValueOrDefault(), Missing.ValueOrDefault() });
+
+        Optional<int> five = 5;
+        Assert.Equal(new[] { 5, 0 }, new[] { five.ValueOrDefault(), default(Optional<int>).ValueOrDefault() });
+
+        Optional<int?> cleared = null;
+        Assert.Equal(new int?[] { null, null }, new[] { cleared.ValueOrDefault(), default(Optional<int?>).ValueOrDefault() });
+    }
+
+    [Fact]
     public void Match_picks_the_case()
     {
         static string Describe(Optional<string?> o) => o.Match(value => $"set {value ?? "null"}", () => "unset");
