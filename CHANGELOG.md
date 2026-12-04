@@ -16,6 +16,15 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   `Map`, and a bridge to `Result`: `Validate`, `ValidateAsync` and `Ensure` check only a provided value,
   `ToResult(errorIfUnset)` makes a field required, and `NotNull(error)` refuses a provided `null`, also
   combined as `Validate(validate, nullError)`.
+- JSON for `Optional<T>`, also with native AOT: a missing property stays `Unset` and `null` becomes
+  `Set(null)`. The Railway source generator registers the converter for every `Optional<X>` in your code;
+  `OptionalJsonConverters.Register<T>()` covers one it cannot see. `WithOptionalSupport()` on JSON options
+  leaves `Unset` properties out when writing, and writing an `Unset` without it throws instead of sending
+  `null`. A source-generated `JsonSerializerContext` must list each value type itself.
+- `AddOptionalJson()` in `Railway.AspNetCore`: applies `WithOptionalSupport()` to minimal APIs and MVC.
+  `Railway.Http` reads `Optional` responses without setup.
+- The `Railway.AspNetCore.OpenApi` package: `AddOptionalSupport()` on `OpenApiOptions` describes an
+  `Optional<T>` property exactly like a plain `T` property, and not as required.
 - IntelliSense for the standard errors: what each constructor parameter means and the default message, and
   `Resource`, `Id`, `RetryAfter`, `Exception`, `Errors` and `IsTransient`. Also for `ErrorResult` and the
   `ResultProblemOptions` constructor.

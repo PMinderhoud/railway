@@ -36,6 +36,7 @@ public sealed record class Unset
 /// </code>
 /// </example>
 [Union]
+[System.Text.Json.Serialization.JsonConverter(typeof(OptionalJsonConverterFactory))]
 public readonly struct Optional<T> : IUnion
 {
     private readonly Set<T>? _set;   // null means Unset, which includes default(Optional<T>)

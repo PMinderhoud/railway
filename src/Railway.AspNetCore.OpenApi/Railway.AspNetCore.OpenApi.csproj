@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Railway.AspNetCore.OpenApi</RootNamespace>
+    <PackageId>Railway.AspNetCore.OpenApi</PackageId>
+    <Description>OpenAPI support for Railway's Optional&lt;T&gt;: an Optional property is described as its value, may be left out, and allows null where the value does.</Description>
+    <PackageTags>result;railway;rop;aspnetcore;openapi;patch</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- A public member without an XML comment fails the build, so IntelliSense never shows an empty tooltip. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <ProjectReference Include="..\Railway\Railway.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

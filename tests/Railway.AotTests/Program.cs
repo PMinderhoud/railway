@@ -21,6 +21,7 @@ if (args.Contains("--require-native"))
 await CheckChains();
 await CheckHttp(addProblemDetails: true);
 await CheckHttp(addProblemDetails: false);
+await CheckOptional();
 
 Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
@@ -108,6 +109,41 @@ async Task CheckHttp(bool addProblemDetails)
     Check($"own mapping {mode}", (int)declined.StatusCode == 402, declined.StatusCode);
 }
 
+async Task CheckOptional()
+{
+    var builder = WebApplication.CreateSlimBuilder();
+    builder.Logging.ClearProviders();
+    builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJson.Default));
+    builder.Services.AddOptionalJson();
+
+    await using var app = builder.Build();
+    app.Urls.Add("http://127.0.0.1:0");
+    app.MapPatch("/contacts", (ContactPatch patch) => $"{Case(patch.Nickname)} {Case(patch.Age)}");
+    app.MapGet("/contacts", () => new ContactPatch("Ada", default));
+    await app.StartAsync();
+    using var http = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+
+    async Task<string> Patch(string json) =>
+        await (await http.PatchAsync("/contacts", new StringContent(json, System.Text.Encoding.UTF8, "application/json"))).Content.ReadAsStringAsync();
+
+    Check("Optional: a missing property is Unset", await Patch("{}") == "Unset Unset");
+    Check("Optional: null is Set(null)", await Patch("""{"nickname":null}""") == "Set(null) Unset");
+    Check("Optional: a value is Set", await Patch("""{"nickname":"Ada","age":36}""") == "Set(Ada) Set(36)");
+    Check("Optional: AddOptionalJson leaves Unset out", await http.GetStringAsync("/contacts") == """{"nickname":"Ada"}""");
+
+    var read = await http.GetAsync("/contacts").ToResultAsync(AppJson.Default.ContactPatch);
+    Check("Optional: Railway.Http reads it back", read.Match(p => $"{Case(p.Nickname)} {Case(p.Age)}", e => e.Code) == "Set(Ada) Unset");
+
+    var options = new System.Text.Json.JsonSerializerOptions { TypeInfoResolver = AppJson.Default }.WithOptionalSupport();
+    Check("Optional: WithOptionalSupport on a context", System.Text.Json.JsonSerializer.Serialize(new ContactPatch(null, 5), (System.Text.Json.Serialization.Metadata.JsonTypeInfo<ContactPatch>)options.GetTypeInfo(typeof(ContactPatch))) == """{"Nickname":null,"Age":5}""");
+}
+
+static string Case<T>(Optional<T> optional) => optional switch
+{
+    Set<T>(var value) => $"Set({value?.ToString() ?? "null"})",
+    Unset => "Unset",
+};
+
 static void Map(WebApplication app)
 {
     Result<Order> order = new Order(7, "Book");
@@ -138,6 +174,12 @@ namespace Railway.AotTests
 
     public sealed record class PaymentDeclinedError(string Reason) : BusinessRuleError("payment.declined", Reason);
 
+    public sealed record class ContactPatch(Optional<string?> Nickname, Optional<int?> Age);
+
+    // A source-generated context does not look inside an Optional, so the value types are listed themselves.
+    [JsonSerializable(typeof(ContactPatch))]
+    [JsonSerializable(typeof(string))]
+    [JsonSerializable(typeof(int?))]
     [JsonSerializable(typeof(Order))]
     [JsonSourceGenerationOptions(System.Text.Json.JsonSerializerDefaults.Web)]
     internal sealed partial class AppJson : JsonSerializerContext;

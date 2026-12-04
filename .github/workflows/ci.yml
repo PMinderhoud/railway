@@ -40,6 +40,7 @@ jobs:
           unzip -p "artifacts/Railway.$VERSION.nupkg" README.md | grep -q "For web apps, add"
           unzip -p "artifacts/Railway.AspNetCore.$VERSION.nupkg" README.md | grep -q "ASP.NET Core integration for"
           unzip -p "artifacts/Railway.Http.$VERSION.nupkg" README.md | grep -q "HttpClient integration for"
+          unzip -p "artifacts/Railway.AspNetCore.OpenApi.$VERSION.nupkg" README.md | grep -q "OpenAPI support for"
 
       - uses: actions/upload-artifact@v7
         with:
