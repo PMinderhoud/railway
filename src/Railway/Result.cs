@@ -37,8 +37,9 @@ public readonly union Result(Ok, Error)
 }
 
 // A switch on a result ends in "null => throw ResultInternal.Empty()" as an expression, but in "default:" as a
-// statement: Roslyn 5.12 (SDK 11.0.100) emits invalid IL for a switch statement on a union with "case null:" in
-// an extension block, and the CLR throws InvalidProgramException.
+// statement: Roslyn 5.12 (SDK 11.0.100) emits invalid IL for an exhaustive switch statement on a union with
+// "case null:" at the end of a method, and the CLR throws InvalidProgramException. Fixed for SDK 11.0.101:
+// https://github.com/dotnet/roslyn/issues/85809
 internal static class ResultInternal
 {
     internal static InvalidOperationException Empty() =>
