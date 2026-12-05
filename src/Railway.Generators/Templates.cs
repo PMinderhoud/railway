@@ -25,11 +25,11 @@ internal static class Templates
             public Result<U> Map__MG_U__(__FN_U__ map)
             {
                 ArgumentNullException.ThrowIfNull(map);
-                return source.Value switch
+                return source switch
                 {
-                    __OKCASE__ => new Result<U>(new Ok<U>(map(__ARGS__))),
-                    Error error => new Result<U>(error),
-                    _ => throw ResultInternal.Empty(),
+                    __OKCASE__ => new Ok<U>(map(__ARGS__)),
+                    Error error => error,
+                    null => throw ResultInternal.Empty(),
                 };
             }
 
@@ -47,11 +47,11 @@ internal static class Templates
             public Result<U> Bind__MG_U__(__FN_RU__ bind)
             {
                 ArgumentNullException.ThrowIfNull(bind);
-                return source.Value switch
+                return source switch
                 {
                     __OKCASE__ => bind(__ARGS__),
-                    Error error => new Result<U>(error),
-                    _ => throw ResultInternal.Empty(),
+                    Error error => error,
+                    null => throw ResultInternal.Empty(),
                 };
             }
 
@@ -63,11 +63,11 @@ internal static class Templates
             public Result Bind(__FN_R__ bind)
             {
                 ArgumentNullException.ThrowIfNull(bind);
-                return source.Value switch
+                return source switch
                 {
                     __OKCASE__ => bind(__ARGS__),
-                    Error error => new Result(error),
-                    _ => throw ResultInternal.Empty(),
+                    Error error => error,
+                    null => throw ResultInternal.Empty(),
                 };
             }
 
@@ -79,7 +79,7 @@ internal static class Templates
             public __SRC__ Tap(__ACT__ tap)
             {
                 ArgumentNullException.ThrowIfNull(tap);
-                if (source.Value is __OKIS__)
+                if (source is __OKIS__)
                     tap(__ARGS__);
                 return source;
             }
@@ -99,7 +99,7 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(predicate);
                 ArgumentNullException.ThrowIfNull(error);
-                return source.Value is __OKIS__ && !predicate(__ARGS__) ? new __SRC__(error) : source;
+                return source is __OKIS__ && !predicate(__ARGS__) ? error : source;
             }
 
         """,
@@ -115,7 +115,7 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(predicate);
                 ArgumentNullException.ThrowIfNull(error);
-                return source.Value is __OKIS__ && !predicate(__ARGS__) ? new __SRC__(error(__ARGS__)) : source;
+                return source is __OKIS__ && !predicate(__ARGS__) ? error(__ARGS__) : source;
             }
 
         """,
@@ -134,11 +134,11 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(onOk);
                 ArgumentNullException.ThrowIfNull(onError);
-                return source.Value switch
+                return source switch
                 {
                     __OKCASE__ => onOk(__ARGS__),
                     Error error => onError(error),
-                    _ => throw ResultInternal.Empty(),
+                    null => throw ResultInternal.Empty(),
                 };
             }
 
@@ -151,7 +151,7 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(onOk);
                 ArgumentNullException.ThrowIfNull(onError);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         onOk(__ARGS__);
@@ -183,17 +183,17 @@ internal static class Templates
             public Result<__CT__> Combine__MG_U__(__FN_RU__ combine)
             {
                 ArgumentNullException.ThrowIfNull(combine);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
-                        return combine(__ARGS__).Value switch
+                        return combine(__ARGS__) switch
                         {
-                            Ok<U> next => new Result<__CT__>(new Ok<__CT__>(__CV__)),
-                            Error nextError => new Result<__CT__>(nextError),
-                            _ => throw ResultInternal.Empty(),
+                            Ok<U> next => new Ok<__CT__>(__CV__),
+                            Error nextError => nextError,
+                            null => throw ResultInternal.Empty(),
                         };
                     case Error error:
-                        return new Result<__CT__>(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }
@@ -209,11 +209,11 @@ internal static class Templates
             /// <c>Match</c>, <c>ValueOr</c> or <c>Recover</c> there. For your own exception: <c>ValueOr(e => throw …)</c>.
             /// </summary>
             /// <param name="reason">Why the result cannot fail; it leads the exception message.</param>
-            public T1 ValueOrThrow(string? reason = null) => source.Value switch
+            public T1 ValueOrThrow(string? reason = null) => source switch
             {
                 Ok<T1> ok => ok.Value,
                 Error error => throw new ResultException(error, reason),
-                _ => throw ResultInternal.Empty(),
+                null => throw ResultInternal.Empty(),
             };
 
         """;
@@ -227,7 +227,7 @@ internal static class Templates
             /// <param name="reason">Why the result cannot fail; it leads the exception message.</param>
             public void ThrowIfError(string? reason = null)
             {
-                switch (source.Value)
+                switch (source)
                 {
                     case Ok:
                         return;
@@ -245,11 +245,11 @@ internal static class Templates
             /// <summary>Leaves the railway with the value, or <paramref name="fallback"/> when on the red track.</summary>
             /// <param name="fallback">The value to use on the red track.</param>
             /// <returns>The value, or the fallback.</returns>
-            public T1 ValueOr(T1 fallback) => source.Value switch
+            public T1 ValueOr(T1 fallback) => source switch
             {
                 Ok<T1> ok => ok.Value,
                 Error => fallback,
-                _ => throw ResultInternal.Empty(),
+                null => throw ResultInternal.Empty(),
             };
 
             /// <summary>
@@ -261,11 +261,11 @@ internal static class Templates
             public T1 ValueOr(Func<Error, T1> fallback)
             {
                 ArgumentNullException.ThrowIfNull(fallback);
-                return source.Value switch
+                return source switch
                 {
                     Ok<T1> ok => ok.Value,
                     Error error => fallback(error),
-                    _ => throw ResultInternal.Empty(),
+                    null => throw ResultInternal.Empty(),
                 };
             }
 
@@ -275,11 +275,11 @@ internal static class Templates
             /// overload that takes a function; this is the way to say it.
             /// </summary>
             /// <returns>The value, or <c>default</c>.</returns>
-            public T1? ValueOrDefault() => source.Value switch
+            public T1? ValueOrDefault() => source switch
             {
                 Ok<T1> ok => ok.Value,
                 Error => default,
-                _ => throw ResultInternal.Empty(),
+                null => throw ResultInternal.Empty(),
             };
 
         """;
@@ -303,16 +303,16 @@ internal static class Templates
             public __SRC__ Check(__FN_R__ check)
             {
                 ArgumentNullException.ThrowIfNull(check);
-                return source.Value switch
+                return source switch
                 {
-                    __OKCASE__ => check(__ARGS__).Value switch
+                    __OKCASE__ => check(__ARGS__) switch
                     {
                         Ok => source,
-                        Error error => new __SRC__(error),
-                        _ => throw ResultInternal.Empty(),
+                        Error error => error,
+                        null => throw ResultInternal.Empty(),
                     },
                     Error => source,
-                    _ => throw ResultInternal.Empty(),
+                    null => throw ResultInternal.Empty(),
                 };
             }
 
@@ -326,16 +326,16 @@ internal static class Templates
             public __SRC__ Check__MG_U__(__FN_RU__ check)
             {
                 ArgumentNullException.ThrowIfNull(check);
-                return source.Value switch
+                return source switch
                 {
-                    __OKCASE__ => check(__ARGS__).Value switch
+                    __OKCASE__ => check(__ARGS__) switch
                     {
                         Ok<U> => source,
-                        Error error => new __SRC__(error),
-                        _ => throw ResultInternal.Empty(),
+                        Error error => error,
+                        null => throw ResultInternal.Empty(),
                     },
                     Error => source,
-                    _ => throw ResultInternal.Empty(),
+                    null => throw ResultInternal.Empty(),
                 };
             }
 
@@ -349,15 +349,15 @@ internal static class Templates
             public async Task<__SRC__> CheckAsync(__FN_TR__ check)
             {
                 ArgumentNullException.ThrowIfNull(check);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         var outcome = await check(__ARGS__).ConfigureAwait(false);
-                        return outcome.Value switch
+                        return outcome switch
                         {
                             Ok => source,
-                            Error error => new __SRC__(error),
-                            _ => throw ResultInternal.Empty(),
+                            Error error => error,
+                            null => throw ResultInternal.Empty(),
                         };
                     case Error:
                         return source;
@@ -373,15 +373,15 @@ internal static class Templates
             public async Task<__SRC__> CheckAsync__MG_U__(__FN_TRU__ check)
             {
                 ArgumentNullException.ThrowIfNull(check);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         var outcome = await check(__ARGS__).ConfigureAwait(false);
-                        return outcome.Value switch
+                        return outcome switch
                         {
                             Ok<U> => source,
-                            Error error => new __SRC__(error),
-                            _ => throw ResultInternal.Empty(),
+                            Error error => error,
+                            null => throw ResultInternal.Empty(),
                         };
                     case Error:
                         return source;
@@ -397,15 +397,15 @@ internal static class Templates
             public async Task<__SRC__> CheckAsync(__FN_VTR__ check)
             {
                 ArgumentNullException.ThrowIfNull(check);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         var outcome = await check(__ARGS__).ConfigureAwait(false);
-                        return outcome.Value switch
+                        return outcome switch
                         {
                             Ok => source,
-                            Error error => new __SRC__(error),
-                            _ => throw ResultInternal.Empty(),
+                            Error error => error,
+                            null => throw ResultInternal.Empty(),
                         };
                     case Error:
                         return source;
@@ -422,15 +422,15 @@ internal static class Templates
             public async Task<__SRC__> CheckAsync__MG_U__(__FN_VTRU__ check)
             {
                 ArgumentNullException.ThrowIfNull(check);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         var outcome = await check(__ARGS__).ConfigureAwait(false);
-                        return outcome.Value switch
+                        return outcome switch
                         {
                             Ok<U> => source,
-                            Error error => new __SRC__(error),
-                            _ => throw ResultInternal.Empty(),
+                            Error error => error,
+                            null => throw ResultInternal.Empty(),
                         };
                     case Error:
                         return source;
@@ -449,7 +449,7 @@ internal static class Templates
             public __SRC__ MapError(Func<Error, Error> map)
             {
                 ArgumentNullException.ThrowIfNull(map);
-                return source.Value is Error error ? new __SRC__(map(error)) : source;
+                return source is Error error ? map(error) : source;
             }
 
             /// <summary>
@@ -462,7 +462,7 @@ internal static class Templates
             public __SRC__ MapError<TError>(Func<TError, Error> map) where TError : Error
             {
                 ArgumentNullException.ThrowIfNull(map);
-                return source.Value is TError error ? new __SRC__(map(error)) : source;
+                return source is TError error ? map(error) : source;
             }
 
         """;
@@ -475,7 +475,7 @@ internal static class Templates
             public __SRC__ TapError(Action<Error> tap)
             {
                 ArgumentNullException.ThrowIfNull(tap);
-                if (source.Value is Error error)
+                if (source is Error error)
                     tap(error);
                 return source;
             }
@@ -490,7 +490,7 @@ internal static class Templates
             public __SRC__ TapError<TError>(Action<TError> tap) where TError : Error
             {
                 ArgumentNullException.ThrowIfNull(tap);
-                if (source.Value is TError error)
+                if (source is TError error)
                     tap(error);
                 return source;
             }
@@ -508,7 +508,7 @@ internal static class Templates
             public __SRC__ Recover(Func<Error, __SRC__> recover)
             {
                 ArgumentNullException.ThrowIfNull(recover);
-                return source.Value is Error error ? recover(error) : source;
+                return source is Error error ? recover(error) : source;
             }
 
             /// <summary>
@@ -528,7 +528,7 @@ internal static class Templates
             public __SRC__ Recover<TError>(Func<TError, __SRC__> recover) where TError : Error
             {
                 ArgumentNullException.ThrowIfNull(recover);
-                return source.Value is TError error ? recover(error) : source;
+                return source is TError error ? recover(error) : source;
             }
 
         """;
@@ -541,7 +541,7 @@ internal static class Templates
             public async Task<__SRC__> RecoverAsync(Func<Error, Task<__SRC__>> recover)
             {
                 ArgumentNullException.ThrowIfNull(recover);
-                return source.Value is Error error ? await recover(error).ConfigureAwait(false) : source;
+                return source is Error error ? await recover(error).ConfigureAwait(false) : source;
             }
 
             /// <summary>Gets back to the green track with an async function, only from a <typeparamref name="TError"/>: <c>RecoverAsync((NotFoundError e) => …)</c>.</summary>
@@ -551,7 +551,7 @@ internal static class Templates
             public async Task<__SRC__> RecoverAsync<TError>(Func<TError, Task<__SRC__>> recover) where TError : Error
             {
                 ArgumentNullException.ThrowIfNull(recover);
-                return source.Value is TError error ? await recover(error).ConfigureAwait(false) : source;
+                return source is TError error ? await recover(error).ConfigureAwait(false) : source;
             }
 
         """;
@@ -564,7 +564,7 @@ internal static class Templates
             public async Task<__SRC__> TapErrorAsync(Func<Error, Task> tap)
             {
                 ArgumentNullException.ThrowIfNull(tap);
-                if (source.Value is Error error)
+                if (source is Error error)
                     await tap(error).ConfigureAwait(false);
                 return source;
             }
@@ -576,7 +576,7 @@ internal static class Templates
             public async Task<__SRC__> TapErrorAsync<TError>(Func<TError, Task> tap) where TError : Error
             {
                 ArgumentNullException.ThrowIfNull(tap);
-                if (source.Value is TError error)
+                if (source is TError error)
                     await tap(error).ConfigureAwait(false);
                 return source;
             }
@@ -587,11 +587,11 @@ internal static class Templates
         """
             /// <summary>Drops the value and keeps only success or failure.</summary>
             /// <returns><c>Result.Success</c> on the green track, or the same error.</returns>
-            public Result WithoutValue() => source.Value switch
+            public Result WithoutValue() => source switch
             {
                 Ok<T1> => Result.Success,
-                Error error => new Result(error),
-                _ => throw ResultInternal.Empty(),
+                Error error => error,
+                null => throw ResultInternal.Empty(),
             };
 
         """;
@@ -608,12 +608,12 @@ internal static class Templates
             public async Task<Result<U>> MapAsync__MG_U__(__FN_TU__ map)
             {
                 ArgumentNullException.ThrowIfNull(map);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
-                        return new Result<U>(new Ok<U>(await map(__ARGS__).ConfigureAwait(false)));
+                        return new Ok<U>(await map(__ARGS__).ConfigureAwait(false));
                     case Error error:
-                        return new Result<U>(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }
@@ -628,12 +628,12 @@ internal static class Templates
             public async Task<Result<U>> BindAsync__MG_U__(__FN_TRU__ bind)
             {
                 ArgumentNullException.ThrowIfNull(bind);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         return await bind(__ARGS__).ConfigureAwait(false);
                     case Error error:
-                        return new Result<U>(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }
@@ -647,12 +647,12 @@ internal static class Templates
             public async Task<Result> BindAsync(__FN_TR__ bind)
             {
                 ArgumentNullException.ThrowIfNull(bind);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         return await bind(__ARGS__).ConfigureAwait(false);
                     case Error error:
-                        return new Result(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }
@@ -671,12 +671,12 @@ internal static class Templates
             public async Task<Result<U>> BindAsync__MG_U__(__FN_VTRU__ bind)
             {
                 ArgumentNullException.ThrowIfNull(bind);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         return await bind(__ARGS__).ConfigureAwait(false);
                     case Error error:
-                        return new Result<U>(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }
@@ -691,12 +691,12 @@ internal static class Templates
             public async Task<Result> BindAsync(__FN_VTR__ bind)
             {
                 ArgumentNullException.ThrowIfNull(bind);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         return await bind(__ARGS__).ConfigureAwait(false);
                     case Error error:
-                        return new Result(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }
@@ -710,7 +710,7 @@ internal static class Templates
             public async Task<__SRC__> TapAsync(__FN_T__ tap)
             {
                 ArgumentNullException.ThrowIfNull(tap);
-                if (source.Value is __OKIS__)
+                if (source is __OKIS__)
                     await tap(__ARGS__).ConfigureAwait(false);
                 return source;
             }
@@ -725,8 +725,8 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(predicate);
                 ArgumentNullException.ThrowIfNull(error);
-                if (source.Value is __OKIS__ && !await predicate(__ARGS__).ConfigureAwait(false))
-                    return new __SRC__(error);
+                if (source is __OKIS__ && !await predicate(__ARGS__).ConfigureAwait(false))
+                    return error;
                 return source;
             }
 
@@ -743,8 +743,8 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(predicate);
                 ArgumentNullException.ThrowIfNull(error);
-                if (source.Value is __OKIS__ && !await predicate(__ARGS__).ConfigureAwait(false))
-                    return new __SRC__(error(__ARGS__));
+                if (source is __OKIS__ && !await predicate(__ARGS__).ConfigureAwait(false))
+                    return error(__ARGS__);
                 return source;
             }
 
@@ -759,7 +759,7 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(onOk);
                 ArgumentNullException.ThrowIfNull(onError);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         return await onOk(__ARGS__).ConfigureAwait(false);
@@ -780,7 +780,7 @@ internal static class Templates
             {
                 ArgumentNullException.ThrowIfNull(onOk);
                 ArgumentNullException.ThrowIfNull(onError);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         await onOk(__ARGS__).ConfigureAwait(false);
@@ -805,18 +805,18 @@ internal static class Templates
             public async Task<Result<__CT__>> CombineAsync__MG_U__(__FN_TRU__ combine)
             {
                 ArgumentNullException.ThrowIfNull(combine);
-                switch (source.Value)
+                switch (source)
                 {
                     case __OKCASE__:
                         var nextResult = await combine(__ARGS__).ConfigureAwait(false);
-                        return nextResult.Value switch
+                        return nextResult switch
                         {
-                            Ok<U> next => new Result<__CT__>(new Ok<__CT__>(__CV__)),
-                            Error nextError => new Result<__CT__>(nextError),
-                            _ => throw ResultInternal.Empty(),
+                            Ok<U> next => new Ok<__CT__>(__CV__),
+                            Error nextError => nextError,
+                            null => throw ResultInternal.Empty(),
                         };
                     case Error error:
-                        return new Result<__CT__>(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }

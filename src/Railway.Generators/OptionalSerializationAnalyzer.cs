@@ -54,7 +54,7 @@ public sealed class OptionalSerializationAnalyzer : DiagnosticAnalyzer
         if (!IsJsonWrite(method))
             return;
 
-        if (WrittenType(invocation) is not { } written || !ContainsOptional(written, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default), 0))
+        if (WrittenType(invocation) is not { } written || !ContainsOptional(written, [with(SymbolEqualityComparer.Default)], 0))
             return;
 
         string? how = null;

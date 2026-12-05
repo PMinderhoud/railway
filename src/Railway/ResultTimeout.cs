@@ -47,7 +47,7 @@ public static class ResultTimeout
             }
             catch (OperationCanceledException) when (TimeLimit.Expired(limit, cancellationToken))
             {
-                return new Result<T>(TimeLimit.Error(timeout));
+                return TimeLimit.Error(timeout);
             }
         }
 
@@ -73,7 +73,7 @@ public static class ResultTimeout
             }
             catch (OperationCanceledException) when (TimeLimit.Expired(limit, cancellationToken))
             {
-                return new Result(TimeLimit.Error(timeout));
+                return TimeLimit.Error(timeout);
             }
         }
     }

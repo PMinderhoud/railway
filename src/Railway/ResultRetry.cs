@@ -62,7 +62,7 @@ public static class ResultRetry
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var result = await step(cancellationToken).ConfigureAwait(false);
-                if (result.Value is not Error error
+                if (result is not Error error
                     || !await RetryPolicy.WaitAsync(error, attempt, options, cancellationToken).ConfigureAwait(false))
                 {
                     return result;
@@ -92,7 +92,7 @@ public static class ResultRetry
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var result = await step(cancellationToken).ConfigureAwait(false);
-                if (result.Value is not Error error
+                if (result is not Error error
                     || !await RetryPolicy.WaitAsync(error, attempt, options, cancellationToken).ConfigureAwait(false))
                 {
                     return result;

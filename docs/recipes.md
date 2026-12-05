@@ -31,13 +31,13 @@ public static Result<NewUser> Validate(CreateUser input) =>
 
 private static Result<string> Required(string? value, string field) =>
     string.IsNullOrWhiteSpace(value)
-        ? new Result<string>(new ValidationError(field, $"{field} is required"))
+        ? new ValidationError(field, $"{field} is required")
         : value.Trim();
 
 private static Result<int> InRange(int value, string field, int min, int max) =>
     value >= min && value <= max
         ? value
-        : new Result<int>(new ValidationError(field, $"{field} must be between {min} and {max}"));
+        : new ValidationError(field, $"{field} must be between {min} and {max}");
 ```
 
 A rule without a value, such as `Result EnsureNotBlocked(CreateUser input)`, goes after the values:

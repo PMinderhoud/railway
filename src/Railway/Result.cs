@@ -16,7 +16,7 @@ public sealed record class Ok
 /// The outcome of an operation that returns a value: either <see cref="Ok{T}"/> (the green track)
 /// or an <see cref="Error"/> (the red track).
 /// </summary>
-public union Result<T>(Ok<T>, Error)
+public readonly union Result<T>(Ok<T>, Error)
 {
     /// <summary>
     /// Puts a plain value on the green track, so a method returning <see cref="Result{T}"/> can
@@ -30,12 +30,15 @@ public union Result<T>(Ok<T>, Error)
 /// The outcome of an operation that returns no value, such as an update or a delete:
 /// either <see cref="Ok"/> or an <see cref="Error"/>.
 /// </summary>
-public union Result(Ok, Error)
+public readonly union Result(Ok, Error)
 {
     /// <summary>A successful result without a value.</summary>
     public static Result Success => new(Ok.Instance);
 }
 
+// A switch on a result ends in "null => throw ResultInternal.Empty()" as an expression, but in "default:" as a
+// statement: Roslyn 5.12 (SDK 11.0.100) emits invalid IL for a switch statement on a union with "case null:" in
+// an extension block, and the CLR throws InvalidProgramException.
 internal static class ResultInternal
 {
     internal static InvalidOperationException Empty() =>

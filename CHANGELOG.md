@@ -13,6 +13,13 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   without a value, such as "this email is not taken yet", `EnsureAsync(predicate, error)`, and
   `ValidateAsync(validate, nullError)`, which refuses a provided `null` first.
 
+### Changed
+
+- `Result<T>` and `Result` are `readonly` unions, so reading one from a `readonly` field or an `in` parameter
+  no longer makes a defensive copy.
+- The library's own code uses the C# 15 union idioms: it switches on a result itself rather than on its
+  `Value`, and returns an `Ok` or an `Error` without wrapping it in a `Result`. No behaviour changes.
+
 ## [0.6.0] - 2026-12-05
 
 ### Added
