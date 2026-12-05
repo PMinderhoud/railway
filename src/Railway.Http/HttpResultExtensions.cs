@@ -27,7 +27,7 @@ public static class HttpResultExtensions
             ArgumentNullException.ThrowIfNull(response);
             ArgumentNullException.ThrowIfNull(typeInfo);
             if (!response.IsSuccessStatusCode)
-                return new Result<T>(await HttpErrors.FromResponseAsync(response, cancellationToken).ConfigureAwait(false));
+                return await HttpErrors.FromResponseAsync(response, cancellationToken).ConfigureAwait(false);
             return await HttpErrors.ReadValueAsync(
                 ct => response.Content.ReadFromJsonAsync(typeInfo, ct), cancellationToken).ConfigureAwait(false);
         }
@@ -50,7 +50,7 @@ public static class HttpResultExtensions
         {
             ArgumentNullException.ThrowIfNull(response);
             if (!response.IsSuccessStatusCode)
-                return new Result<T>(await HttpErrors.FromResponseAsync(response, cancellationToken).ConfigureAwait(false));
+                return await HttpErrors.FromResponseAsync(response, cancellationToken).ConfigureAwait(false);
             return await HttpErrors.ReadValueAsync(
                 ct => response.Content.ReadFromJsonAsync<T>(options, ct), cancellationToken).ConfigureAwait(false);
         }
@@ -62,7 +62,7 @@ public static class HttpResultExtensions
             ArgumentNullException.ThrowIfNull(response);
             return response.IsSuccessStatusCode
                 ? Result.Success
-                : new Result(await HttpErrors.FromResponseAsync(response, cancellationToken).ConfigureAwait(false));
+                : await HttpErrors.FromResponseAsync(response, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -83,7 +83,7 @@ public static class HttpResultExtensions
             ArgumentNullException.ThrowIfNull(typeInfo);
             var (response, error) = await HttpErrors.SendAsync(request).ConfigureAwait(false);
             if (error is not null)
-                return new Result<T>(error);
+                return error;
             using (response)
                 return await response!.ToResultAsync(typeInfo, cancellationToken).ConfigureAwait(false);
         }
@@ -101,7 +101,7 @@ public static class HttpResultExtensions
         {
             var (response, error) = await HttpErrors.SendAsync(request).ConfigureAwait(false);
             if (error is not null)
-                return new Result<T>(error);
+                return error;
             using (response)
                 return await response!.ToResultAsync<T>(options, cancellationToken).ConfigureAwait(false);
         }
@@ -111,7 +111,7 @@ public static class HttpResultExtensions
         {
             var (response, error) = await HttpErrors.SendAsync(request).ConfigureAwait(false);
             if (error is not null)
-                return new Result(error);
+                return error;
             using (response)
                 return await response!.ToResultAsync(cancellationToken).ConfigureAwait(false);
         }

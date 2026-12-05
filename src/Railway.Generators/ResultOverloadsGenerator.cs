@@ -294,7 +294,7 @@ internal static class CombineSource
         """
                     foreach (var rule in rules)
                     {
-                        switch (rule.Value)
+                        switch (rule)
                         {
                             case Ok:
                                 break;
@@ -316,7 +316,7 @@ internal static class CombineSource
         sb.AppendLine("        {");
         sb.AppendLine("            var errors = new List<Error>();");
         sb.AppendLine(CollectRuleErrors);
-        sb.AppendLine("            return errors.Count > 0 ? new Result(ErrorAggregation.Combine(errors)) : Result.Success;");
+        sb.AppendLine("            return errors.Count > 0 ? ErrorAggregation.Combine(errors) : Result.Success;");
         sb.AppendLine("        }");
         sb.AppendLine();
     }

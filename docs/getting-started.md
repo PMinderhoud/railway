@@ -96,13 +96,13 @@ public static class ContactValidator
 
     private static Result<string> Required(string? value, string field, string displayName) =>
         string.IsNullOrWhiteSpace(value)
-            ? new Result<string>(new ValidationError(field, $"{displayName} is required"))
+            ? new ValidationError(field, $"{displayName} is required")
             : value.Trim();
 
     private static Result<string> ValidEmail(string? value) =>
         MailAddress.TryCreate(value, out var address)
             ? address.Address
-            : new Result<string>(new ValidationError("email", "Email address is not valid"));
+            : new ValidationError("email", "Email address is not valid");
 }
 ```
 

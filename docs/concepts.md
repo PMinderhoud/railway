@@ -120,7 +120,9 @@ test, `ValueOrThrow("reason")` and `ThrowIfError("reason")` turn the red track i
 ## Design decisions
 
 - **Why the `Ok<T>` wrapper?** With `union Result<T>(T, Error)`, a `Result<Error>` or a
-  `Result<object>` could not tell the tracks apart. The wrapper keeps them strictly separate.
+  `Result<object>` could not tell the tracks apart. The wrapper keeps the cases strictly separate.
+  The convenience conversion from a plain value still takes an `Error` as the value when `T` is
+  `object` or `Error`; analyzer [ROP002](analyzers/ROP002.md) warns about those types.
 - **Why no `Where`?** A failed filter must say which error it produces, and `Where` cannot. Use
   `Ensure(predicate, error)`.
 - **Why are the standard errors not sealed?** So your own errors can derive from the one that fits

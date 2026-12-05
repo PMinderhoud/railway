@@ -51,12 +51,12 @@ public sealed class OptionalContextAnalyzer : DiagnosticAnalyzer
             return;
 
         // Everything the context generates metadata for, and every Optional value type it needs, with the root that leads to it.
-        var reachable = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+        HashSet<ITypeSymbol> reachable = [with(SymbolEqualityComparer.Default)];
         var needed = new List<(ITypeSymbol ValueType, AttributeData Attribute, ITypeSymbol Root)>();
         foreach (var (attribute, root) in roots)
             Walk(root!, reachable, valueType => needed.Add((valueType, attribute, root!)));
 
-        var reported = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+        HashSet<ITypeSymbol> reported = [with(SymbolEqualityComparer.Default)];
         foreach (var (valueType, attribute, root) in needed)
         {
             if (reachable.Contains(valueType) || !reported.Add(valueType))

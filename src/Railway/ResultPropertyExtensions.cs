@@ -9,18 +9,18 @@ public static class ResultPropertyExtensions
     extension<T>(Result<T> result)
     {
         /// <summary>True when the result is on the green track.</summary>
-        public bool IsOk => result.Value is Ok<T>;
+        public bool IsOk => result is Ok<T>;
 
         /// <summary>True when the result is on the red track.</summary>
-        public bool IsError => result.Value is Error;
+        public bool IsError => result is Error;
     }
 
     extension(Result result)
     {
         /// <summary>True when the result is on the green track.</summary>
-        public bool IsOk => result.Value is Ok;
+        public bool IsOk => result is Ok;
 
         /// <summary>True when the result is on the red track.</summary>
-        public bool IsError => result.Value is Error;
+        public bool IsError => result is Error;
     }
 }

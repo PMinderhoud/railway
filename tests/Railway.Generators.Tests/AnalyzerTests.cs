@@ -150,7 +150,7 @@ public class AnalyzerTests
         using Railway;
         class C { {|#0:Optional<Optional<int>>|} M() => default; }
         """, OptionalCaseStubs, new DiagnosticResult(ResultOfRailwayTypeAnalyzer.DiagnosticId, Microsoft.CodeAnalysis.DiagnosticSeverity.Warning)
-            .WithLocation(0).WithArguments("Optional<Optional<int>>", "its own provided and not-provided states mix with those of the outer Optional"));
+            .WithLocation(0).WithArguments("Optional<Optional<int>>", "a Railway type", "its own provided and not-provided states mix with those of the outer Optional"));
 
     [Fact]
     public Task Rop002_warns_for_an_Optional_of_Set_or_Unset() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
@@ -178,7 +178,52 @@ public class AnalyzerTests
         using Railway;
         class C { {|#0:Result<Error>|} M() => default; }
         """, Stubs, new DiagnosticResult(ResultOfRailwayTypeAnalyzer.DiagnosticId, Microsoft.CodeAnalysis.DiagnosticSeverity.Warning)
-            .WithLocation(0).WithArguments("Result<Error>", "an Error assigned to it lands on the green track"));
+            .WithLocation(0).WithArguments("Result<Error>", "a Railway type", "an Error assigned to it lands on the green track"));
+
+    [Fact]
+    public Task Rop002_warns_for_a_result_of_object_or_dynamic() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        #nullable enable
+        using Railway;
+        class C
+        {
+            {|ROP002:Result<object>|} A;
+            {|ROP002:Result<object?>|} B;
+            {|ROP002:Result<dynamic>|} D;
+        }
+        """);
+
+    [Fact]
+    public Task Rop002_explains_the_object_case() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using Railway;
+        class C { {|#0:Result<object>|} M() => default; }
+        """, Stubs, new DiagnosticResult(ResultOfRailwayTypeAnalyzer.DiagnosticId, Microsoft.CodeAnalysis.DiagnosticSeverity.Warning)
+            .WithLocation(0).WithArguments("Result<object>", "object", "an Error assigned to it lands on the green track"));
+
+    [Fact]
+    public Task Rop002_warns_for_an_interface_Error_implements() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using System;
+        using Railway;
+        class C { {|ROP002:Result<IEquatable<Error>>|} A; }
+        """, """
+        namespace Railway
+        {
+            public class Error : System.IEquatable<Error> { public bool Equals(Error? other) => false; }
+            public struct Result<T> { }
+        }
+        """);
+
+    // An interface Error does not implement, and a type parameter, are left alone.
+    [Fact]
+    public Task Rop002_no_warning_for_an_interface_or_a_type_parameter() => VerifyAsync<ResultOfRailwayTypeAnalyzer>("""
+        using System;
+        using Railway;
+        class C<T>
+        {
+            Result<IComparable> A;
+            Result<string> B;
+            Result<T> D;
+        }
+        """);
 
     // Optional<T>.ToResult(error) changes the type (Optional<T> to Result<T>), so it is not a double wrap. The general
     // ToResult() on an Optional gives Result<Optional<T>>, which is not a Railway type in a Result either.

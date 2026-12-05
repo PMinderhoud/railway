@@ -16,11 +16,11 @@ public static class ResultTry
             ArgumentNullException.ThrowIfNull(func);
             try
             {
-                return new Result<T>(new Ok<T>(func()));
+                return new Ok<T>(func());
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return new Result<T>(onError?.Invoke(ex) ?? new UnexpectedError(ex));
+                return onError?.Invoke(ex) ?? new UnexpectedError(ex);
             }
         }
 
@@ -35,7 +35,7 @@ public static class ResultTry
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return new Result(onError?.Invoke(ex) ?? new UnexpectedError(ex));
+                return onError?.Invoke(ex) ?? new UnexpectedError(ex);
             }
         }
 
@@ -45,11 +45,11 @@ public static class ResultTry
             ArgumentNullException.ThrowIfNull(func);
             try
             {
-                return new Result<T>(new Ok<T>(await func().ConfigureAwait(false)));
+                return new Ok<T>(await func().ConfigureAwait(false));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return new Result<T>(onError?.Invoke(ex) ?? new UnexpectedError(ex));
+                return onError?.Invoke(ex) ?? new UnexpectedError(ex);
             }
         }
 
@@ -64,7 +64,7 @@ public static class ResultTry
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return new Result(onError?.Invoke(ex) ?? new UnexpectedError(ex));
+                return onError?.Invoke(ex) ?? new UnexpectedError(ex);
             }
         }
     }

@@ -9,17 +9,17 @@ public static class OptionalExtensions
     extension<T>(Optional<T> optional)
     {
         /// <summary>True when a value was provided, also when it is <c>null</c>.</summary>
-        public bool IsSet => optional.Value is Set<T>;
+        public bool IsSet => optional is Set<T>;
 
         /// <summary>True when no value was provided.</summary>
-        public bool IsUnset => optional.Value is Unset;
+        public bool IsUnset => optional is Unset;
 
         /// <summary>Gets the provided value, for a guard in a loop or a condition. Prefer a <c>switch</c> or <c>Match</c>.</summary>
         /// <param name="value">The provided value, which may be <c>null</c>; <c>default</c> when nothing was provided.</param>
         /// <returns>True when a value was provided.</returns>
         public bool TryGetValue(out T value)
         {
-            if (optional.Value is Set<T> set)
+            if (optional is Set<T> set)
             {
                 value = set.Value;
                 return true;
@@ -37,7 +37,7 @@ public static class OptionalExtensions
         /// contact.Nickname = update.Nickname.ValueOr(contact.Nickname);
         /// </code>
         /// </example>
-        public T ValueOr(T current) => optional.Value is Set<T> set ? set.Value : current;
+        public T ValueOr(T current) => optional is Set<T> set ? set.Value : current;
 
         /// <summary>The provided value, or the value <paramref name="current"/> gives when nothing was provided.</summary>
         /// <param name="current">Gives the value to keep; called only when nothing was provided.</param>
@@ -45,7 +45,7 @@ public static class OptionalExtensions
         public T ValueOr(Func<T> current)
         {
             ArgumentNullException.ThrowIfNull(current);
-            return optional.Value is Set<T> set ? set.Value : current();
+            return optional is Set<T> set ? set.Value : current();
         }
 
         /// <summary>
@@ -55,7 +55,7 @@ public static class OptionalExtensions
         /// <c>ValueOr</c> or a <c>switch</c> where that difference matters, as in a PATCH.
         /// </summary>
         /// <returns>The provided value, which may be <c>null</c>, or <c>default</c>.</returns>
-        public T? ValueOrDefault() => optional.Value is Set<T> set ? set.Value : default;
+        public T? ValueOrDefault() => optional is Set<T> set ? set.Value : default;
 
         /// <summary>One function per case, and a plain value back.</summary>
         /// <typeparam name="TOut">The type both functions return.</typeparam>
@@ -66,7 +66,7 @@ public static class OptionalExtensions
         {
             ArgumentNullException.ThrowIfNull(set);
             ArgumentNullException.ThrowIfNull(unset);
-            return optional.Value is Set<T> provided ? set(provided.Value) : unset();
+            return optional is Set<T> provided ? set(provided.Value) : unset();
         }
 
         /// <summary>Does something with the provided value, which may be <c>null</c>; nothing when nothing was provided.</summary>
@@ -75,7 +75,7 @@ public static class OptionalExtensions
         public Optional<T> Tap(Action<T> action)
         {
             ArgumentNullException.ThrowIfNull(action);
-            if (optional.Value is Set<T> set)
+            if (optional is Set<T> set)
                 action(set.Value);
             return optional;
         }
@@ -87,7 +87,7 @@ public static class OptionalExtensions
         public Optional<U> Map<U>(Func<T, U> map)
         {
             ArgumentNullException.ThrowIfNull(map);
-            return optional.Value is Set<T> set ? new Optional<U>(new Set<U>(map(set.Value))) : default;
+            return optional is Set<T> set ? new Optional<U>(new Set<U>(map(set.Value))) : default;
         }
 
         /// <summary>
@@ -105,7 +105,7 @@ public static class OptionalExtensions
         public Result<Optional<U>> Validate<U>(Func<T, Result<U>> validate)
         {
             ArgumentNullException.ThrowIfNull(validate);
-            return optional.Value is Set<T> set ? validate(set.Value).Map(Provided) : NothingProvided<U>();
+            return optional is Set<T> set ? validate(set.Value).Map(Provided) : NothingProvided<U>();
         }
 
         /// <summary>
@@ -117,13 +117,13 @@ public static class OptionalExtensions
         public Result<Optional<T>> Validate(Func<T, Result> check)
         {
             ArgumentNullException.ThrowIfNull(check);
-            if (optional.Value is not Set<T> set)
+            if (optional is not Set<T> set)
                 return NothingProvided<T>();
-            return check(set.Value).Value switch
+            return check(set.Value) switch
             {
-                Ok => new Result<Optional<T>>(new Ok<Optional<T>>(optional)),
-                Error error => new Result<Optional<T>>(error),
-                _ => throw ResultInternal.Empty(),
+                Ok => new Ok<Optional<T>>(optional),
+                Error error => error,
+                null => throw ResultInternal.Empty(),
             };
         }
 
@@ -134,7 +134,7 @@ public static class OptionalExtensions
         public async Task<Result<Optional<U>>> ValidateAsync<U>(Func<T, Task<Result<U>>> validate)
         {
             ArgumentNullException.ThrowIfNull(validate);
-            return optional.Value is Set<T> set
+            return optional is Set<T> set
                 ? (await validate(set.Value).ConfigureAwait(false)).Map(Provided)
                 : NothingProvided<U>();
         }
@@ -153,13 +153,13 @@ public static class OptionalExtensions
         public async Task<Result<Optional<T>>> ValidateAsync(Func<T, Task<Result>> check)
         {
             ArgumentNullException.ThrowIfNull(check);
-            if (optional.Value is not Set<T> set)
+            if (optional is not Set<T> set)
                 return NothingProvided<T>();
-            return (await check(set.Value).ConfigureAwait(false)).Value switch
+            return (await check(set.Value).ConfigureAwait(false)) switch
             {
-                Ok => new Result<Optional<T>>(new Ok<Optional<T>>(optional)),
-                Error error => new Result<Optional<T>>(error),
-                _ => throw ResultInternal.Empty(),
+                Ok => new Ok<Optional<T>>(optional),
+                Error error => error,
+                null => throw ResultInternal.Empty(),
             };
         }
 
@@ -171,9 +171,9 @@ public static class OptionalExtensions
         {
             ArgumentNullException.ThrowIfNull(predicate);
             ArgumentNullException.ThrowIfNull(error);
-            return optional.Value is Set<T> set && !await predicate(set.Value).ConfigureAwait(false)
-                ? new Result<Optional<T>>(error)
-                : new Result<Optional<T>>(new Ok<Optional<T>>(optional));
+            return optional is Set<T> set && !await predicate(set.Value).ConfigureAwait(false)
+                ? error
+                : new Ok<Optional<T>>(optional);
         }
 
         /// <summary>Checks a rule on the provided value; when nothing was provided there is nothing to check.</summary>
@@ -184,9 +184,9 @@ public static class OptionalExtensions
         {
             ArgumentNullException.ThrowIfNull(predicate);
             ArgumentNullException.ThrowIfNull(error);
-            return optional.Value is Set<T> set && !predicate(set.Value)
-                ? new Result<Optional<T>>(error)
-                : new Result<Optional<T>>(new Ok<Optional<T>>(optional));
+            return optional is Set<T> set && !predicate(set.Value)
+                ? error
+                : new Ok<Optional<T>>(optional);
         }
 
         /// <summary>Makes the value required: the provided value, or <paramref name="errorIfUnset"/> when nothing was provided.</summary>
@@ -195,9 +195,9 @@ public static class OptionalExtensions
         public Result<T> ToResult(Error errorIfUnset)
         {
             ArgumentNullException.ThrowIfNull(errorIfUnset);
-            return optional.Value is Set<T> set
-                ? new Result<T>(new Ok<T>(set.Value))
-                : new Result<T>(errorIfUnset);
+            return optional is Set<T> set
+                ? new Ok<T>(set.Value)
+                : errorIfUnset;
         }
     }
 
@@ -211,11 +211,11 @@ public static class OptionalExtensions
         public Result<Optional<T>> NotNull(Error error)
         {
             ArgumentNullException.ThrowIfNull(error);
-            return optional.Value switch
+            return optional switch
             {
-                Set<T?> { Value: { } value } => new Result<Optional<T>>(new Ok<Optional<T>>(new Optional<T>(new Set<T>(value)))),
-                Set<T?> => new Result<Optional<T>>(error),
-                _ => NothingProvided<T>(),
+                Set<T?> { Value: { } value } => new Ok<Optional<T>>(new Optional<T>(new Set<T>(value))),
+                Set<T?> => error,
+                Unset => NothingProvided<T>(),
             };
         }
 
@@ -252,11 +252,11 @@ public static class OptionalExtensions
         public Result<Optional<T>> NotNull(Error error)
         {
             ArgumentNullException.ThrowIfNull(error);
-            return optional.Value switch
+            return optional switch
             {
-                Set<T?> { Value: { } value } => new Result<Optional<T>>(new Ok<Optional<T>>(new Optional<T>(new Set<T>(value)))),
-                Set<T?> => new Result<Optional<T>>(error),
-                _ => NothingProvided<T>(),
+                Set<T?> { Value: { } value } => new Ok<Optional<T>>(new Optional<T>(new Set<T>(value))),
+                Set<T?> => error,
+                Unset => NothingProvided<T>(),
             };
         }
 

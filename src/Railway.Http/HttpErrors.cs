@@ -30,16 +30,16 @@ internal static class HttpErrors
         {
             var value = await read(cancellationToken).ConfigureAwait(false);
             return value is null
-                ? new Result<T>(new UnexpectedError(message: "The response body is empty or null"))
-                : new Result<T>(new Ok<T>(value));
+                ? new UnexpectedError(message: "The response body is empty or null")
+                : new Ok<T>(value);
         }
         catch (JsonException ex)
         {
-            return new Result<T>(new UnexpectedError(ex, "The response body is not valid JSON for the expected type"));
+            return new UnexpectedError(ex, "The response body is not valid JSON for the expected type");
         }
         catch (Exception ex) when (IsDroppedConnection(ex))
         {
-            return new Result<T>(new UnavailableError());
+            return new UnavailableError();
         }
     }
 

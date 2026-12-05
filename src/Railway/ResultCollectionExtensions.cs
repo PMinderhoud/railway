@@ -34,19 +34,19 @@ public static class ResultCollectionExtensions
             var values = new List<T>();
             foreach (var result in results)
             {
-                switch (result.Value)
+                switch (result)
                 {
                     case Ok<T> ok:
                         values.Add(ok.Value);
                         break;
                     case Error error:
-                        return new Result<IReadOnlyList<T>>(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }
             }
 
-            return new Result<IReadOnlyList<T>>(new Ok<IReadOnlyList<T>>(values));
+            return new Ok<IReadOnlyList<T>>(values);
         }
 
         /// <summary>
@@ -60,7 +60,7 @@ public static class ResultCollectionExtensions
             var errors = new List<Error>();
             foreach (var result in results)
             {
-                switch (result.Value)
+                switch (result)
                 {
                     case Ok<T> ok:
                         values.Add(ok.Value);
@@ -74,8 +74,8 @@ public static class ResultCollectionExtensions
             }
 
             return errors.Count == 0
-                ? new Result<IReadOnlyList<T>>(new Ok<IReadOnlyList<T>>(values))
-                : new Result<IReadOnlyList<T>>(ErrorAggregation.Combine(errors));
+                ? new Ok<IReadOnlyList<T>>(values)
+                : ErrorAggregation.Combine(errors);
         }
 
         /// <summary>Splits results into the values and the errors, without either blocking the other.</summary>
@@ -86,7 +86,7 @@ public static class ResultCollectionExtensions
             var errors = new List<Error>();
             foreach (var result in results)
             {
-                switch (result.Value)
+                switch (result)
                 {
                     case Ok<T> ok:
                         values.Add(ok.Value);
@@ -125,19 +125,19 @@ public static class ResultCollectionExtensions
             foreach (var item in items)
             {
                 var result = await func(item).ConfigureAwait(false);
-                switch (result.Value)
+                switch (result)
                 {
                     case Ok<U> ok:
                         values.Add(ok.Value);
                         break;
                     case Error error:
-                        return new Result<IReadOnlyList<U>>(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }
             }
 
-            return new Result<IReadOnlyList<U>>(new Ok<IReadOnlyList<U>>(values));
+            return new Ok<IReadOnlyList<U>>(values);
         }
 
         /// <summary>
@@ -194,7 +194,7 @@ public static class ResultCollectionExtensions
                 await Parallel.ForEachAsync(Enumerable.Range(0, list.Count), options, async (index, token) =>
                 {
                     var result = await func(list[index], token).ConfigureAwait(false);
-                    switch (result.Value)
+                    switch (result)
                     {
                         case Ok<U> ok:
                             values[index] = ok.Value;
@@ -219,8 +219,8 @@ public static class ResultCollectionExtensions
             }
 
             return firstError is not null
-                ? new Result<IReadOnlyList<U>>(firstError)
-                : new Result<IReadOnlyList<U>>(new Ok<IReadOnlyList<U>>(values));
+                ? firstError
+                : new Ok<IReadOnlyList<U>>(values);
         }
 
         /// <summary>TraverseParallelAsync for a step that does not take a cancellation token; <paramref name="cancellationToken"/> still stops new items.</summary>
@@ -318,12 +318,12 @@ public static class ResultCollectionExtensions
             ArgumentNullException.ThrowIfNull(results);
             foreach (var result in results)
             {
-                switch (result.Value)
+                switch (result)
                 {
                     case Ok:
                         break;
                     case Error error:
-                        return new Result(error);
+                        return error;
                     default:
                         throw ResultInternal.Empty();
                 }
@@ -339,7 +339,7 @@ public static class ResultCollectionExtensions
             var errors = new List<Error>();
             foreach (var result in results)
             {
-                switch (result.Value)
+                switch (result)
                 {
                     case Ok:
                         break;
@@ -351,7 +351,7 @@ public static class ResultCollectionExtensions
                 }
             }
 
-            return errors.Count == 0 ? Result.Success : new Result(ErrorAggregation.Combine(errors));
+            return errors.Count == 0 ? Result.Success : ErrorAggregation.Combine(errors);
         }
     }
 }
