@@ -15,6 +15,9 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ### Changed
 
+- Analyzer ROP002 also warns about a `Result<T>` whose `T` an `Error` converts to, such as
+  `Result<object>`, `Result<dynamic>` or `Result<IEquatable<Error>>`: assigning an error to one gave a
+  success that held the error.
 - `Result<T>` and `Result` are `readonly` unions, so reading one from a `readonly` field or an `in` parameter
   no longer makes a defensive copy.
 - The library's own code uses the C# 15 union idioms: it switches on a result itself rather than on its
