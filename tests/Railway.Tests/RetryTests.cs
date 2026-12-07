@@ -24,6 +24,17 @@ public class RetryTests
     }
 
     [Fact]
+    public async Task Many_attempts_without_a_delay_keep_retrying()
+    {
+        // Past attempt 1025, 2^(attempt-1) is infinity, and 0 × infinity used to make a NaN delay that threw.
+        var calls = new List<int>();
+        var errors = Enumerable.Repeat<Error>(new TimeoutError(), 1100).ToArray();
+        var result = await Result.RetryAsync(FailingFirst(calls, errors), NoWait with { MaxAttempts = 1200 });
+
+        Assert.Equal(1101, R.Value(result));
+    }
+
+    [Fact]
     public async Task A_success_is_not_retried()
     {
         var calls = new List<int>();

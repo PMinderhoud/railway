@@ -38,17 +38,7 @@ public static class ResultTimeout
             TimeProvider? timeProvider = null)
         {
             ArgumentNullException.ThrowIfNull(step);
-            TimeLimit.Validate(timeout);
-            using var limit = new CancellationTokenSource(timeout, timeProvider ?? TimeProvider.System);
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
-            try
-            {
-                return await step(linked.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (TimeLimit.Expired(limit, cancellationToken))
-            {
-                return TimeLimit.Error(timeout);
-            }
+            return await TimeLimit.RunAsync(step, error => error, timeout, cancellationToken, timeProvider).ConfigureAwait(false);
         }
 
         /// <summary>TimeoutAsync for a step without a value, such as a save.</summary>
@@ -64,23 +54,31 @@ public static class ResultTimeout
             TimeProvider? timeProvider = null)
         {
             ArgumentNullException.ThrowIfNull(step);
-            TimeLimit.Validate(timeout);
-            using var limit = new CancellationTokenSource(timeout, timeProvider ?? TimeProvider.System);
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
-            try
-            {
-                return await step(linked.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (TimeLimit.Expired(limit, cancellationToken))
-            {
-                return TimeLimit.Error(timeout);
-            }
+            return await TimeLimit.RunAsync(step, error => error, timeout, cancellationToken, timeProvider).ConfigureAwait(false);
         }
     }
 }
 
 internal static class TimeLimit
 {
+    // The time limit for Result<T> and Result alike; onTimeout turns the TimeoutError into either.
+    internal static async Task<TResult> RunAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> step, Func<TimeoutError, TResult> onTimeout, TimeSpan timeout,
+        CancellationToken cancellationToken, TimeProvider? timeProvider)
+    {
+        Validate(timeout);
+        using var limit = new CancellationTokenSource(timeout, timeProvider ?? TimeProvider.System);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+        try
+        {
+            return await step(linked.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (Expired(limit, cancellationToken))
+        {
+            return onTimeout(Error(timeout));
+        }
+    }
+
     internal static void Validate(TimeSpan timeout)
     {
         if (timeout != Timeout.InfiniteTimeSpan)

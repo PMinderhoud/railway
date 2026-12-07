@@ -23,6 +23,17 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - The library's own code uses the C# 15 union idioms: it switches on a result itself rather than on its
   `Value`, and returns an `Ok` or an `Error` without wrapping it in a `Result`. No behaviour changes.
 
+### Fixed
+
+- An `Optional<X>` of a private or protected nested type no longer breaks the build: the generated JSON
+  registration could not see the type (CS0122). Such a type is now skipped; register it yourself with
+  `OptionalJsonConverters.Register<X>()`.
+- A problem response for an `AggregateError` that holds a server failure, such as an `UnexpectedError`, is a
+  500 that hides the messages, and each failure is logged. It was a 400 that listed the internal message and
+  logged nothing.
+- A `Retry-After` of more than 68 years no longer overflows into a negative header.
+- `RetryAsync` with a `BaseDelay` of zero no longer throws after 1,024 attempts.
+
 ## [0.6.0] - 2026-12-05
 
 ### Added
