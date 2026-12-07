@@ -51,6 +51,25 @@ public class OptionalRegistrationGeneratorTests
     }
 
     [Fact]
+    public void Skips_a_value_type_the_generated_class_cannot_see()
+    {
+        var (generated, output) = Run("""
+            using Railway;
+            using System.Collections.Generic;
+            public static class Endpoints
+            {
+                private sealed record Address(string City);
+                private sealed record Patch(Optional<Address> Address, Optional<List<Address>> Addresses, Optional<string> Name);
+            }
+            """);
+
+        Assert.NotNull(generated);
+        Assert.DoesNotContain("Address", generated);
+        Assert.Contains("Register<string>()", generated);
+        Assert.Empty(output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+    }
+
+    [Fact]
     public void Skips_an_Optional_with_an_open_type_parameter()
     {
         var (generated, _) = Run("""

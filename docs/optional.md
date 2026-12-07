@@ -130,8 +130,9 @@ Converters are registered without reflection. The Railway source generator regis
   internal sealed partial class AppJson : JsonSerializerContext;
   ```
 
-- **Register an Optional the generator cannot see**, such as `Optional<T>` in generic code, at startup:
-  `OptionalJsonConverters.Register<DateOnly>();`. Do it before any JSON is read: System.Text.Json
+- **Register an Optional the generator cannot see**, such as `Optional<T>` in generic code, or an
+  `Optional<X>` of a private or protected nested type, at startup: `OptionalJsonConverters.Register<DateOnly>();`,
+  from code that can see the type. Do it before any JSON is read: System.Text.Json
   remembers a failed lookup in the options and their resolver.
 
 ## OpenAPI
