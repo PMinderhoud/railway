@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Railway.AspNetCore.Tests;
 
@@ -118,6 +119,47 @@ public class ToHttpProblemTests
         var errors = body.GetProperty("errors").EnumerateArray()
             .Select(e => (e.GetProperty("code").GetString(), e.GetProperty("message").GetString()));
         Assert.Equal(new (string?, string?)[] { ("conflict", "first"), ("not_found", "Order 7 was not found") }, errors);
+    }
+
+    [Fact]
+    public async Task An_aggregate_with_a_server_failure_is_a_500_that_hides_and_logs_it()
+    {
+        var crash = new InvalidOperationException("Connection string is wrong");
+        var logs = new LogCollector();
+        var error = new AggregateError([new ConflictError("first"), new AggregateError([new UnexpectedError(crash, "db at 10.0.0.5 refused")])]);
+
+        var (status, body, _) = await ExecuteAsync(error, s => s.AddSingleton<ILoggerProvider>(logs));
+
+        Assert.Equal(500, status);
+        Assert.Equal("Something went wrong", body.GetProperty("title").GetString());
+        Assert.False(body.TryGetProperty("errors", out _));
+        Assert.DoesNotContain("10.0.0.5", body.GetRawText());
+        var entry = Assert.Single(logs.Entries);
+        Assert.Same(crash, entry.Exception);
+        Assert.Contains("db at 10.0.0.5 refused", entry.Message);
+    }
+
+    [Fact]
+    public async Task A_RetryAfter_beyond_int_seconds_stays_positive()
+    {
+        var (_, _, response) = await ExecuteAsync(new UnavailableError(TimeSpan.FromDays(365 * 100)));
+        Assert.Equal("3153600000", response.Headers.RetryAfter.ToString());
+    }
+
+    private sealed class LogCollector : ILoggerProvider, ILogger
+    {
+        public List<(Exception? Exception, string Message)> Entries { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((exception, formatter(state, exception)));
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public void Dispose() { }
     }
 
     /// <summary>

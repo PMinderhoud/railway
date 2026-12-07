@@ -70,6 +70,8 @@ register it.
 `CombineAll`, `SequenceAll` and `TraverseAll` collect every error. If all of them are
 `ValidationError`s they are merged into one `ValidationError` with every field. Any other mix becomes
 an `AggregateError`, whose `Errors` lists them and whose HTTP response lists each code and message.
+If one of them is a server failure, such as an `UnexpectedError`, the response is a 500 that hides
+them all, like any unexpected error, and each failure is logged.
 
 ## Exceptions
 
