@@ -61,13 +61,19 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
         var services = httpContext.RequestServices;
         var options = services?.GetService<IOptions<ResultProblemOptions>>()?.Value ?? ResultProblemOptions.Default;
         var mapping = options.Resolve(Error);
+        var failures = ServerFailures(Error, options).ToList();
+        if (failures.Count > 0)
+            mapping = ErrorMapping.Unexpected;   // a server failure inside an AggregateError is not the client's fault
         bool unexpected = mapping.Status == StatusCodes.Status500InternalServerError;
 
         if (unexpected)
         {
             var logger = services?.GetService<ILoggerFactory>()?.CreateLogger<ErrorResult>();
-            logger?.LogError((Error as UnexpectedError)?.Exception,
-                "Unexpected error {Code}: {Message}", Error.Code, Error.Message);
+            foreach (var failure in failures.Count > 0 ? failures : [Error])
+            {
+                logger?.LogError((failure as UnexpectedError)?.Exception,
+                    "Unexpected error {Code}: {Message}", failure.Code, failure.Message);
+            }
         }
 
         TimeSpan? retryAfter = Error switch
@@ -79,7 +85,7 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
         if (retryAfter is { } wait)
         {
             httpContext.Response.Headers.RetryAfter =
-                ((int)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                ((long)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
         }
 
         ProblemDetails problem = Error is ValidationError validation
@@ -110,6 +116,12 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
     /// JSON options when they know the type (so fields added through Customize use the app's contracts),
     /// otherwise the library's source-generated one.
     /// </summary>
+    // The errors that map to 500: the error itself, or any inside an AggregateError, at any depth.
+    private static IEnumerable<Error> ServerFailures(Error error, ResultProblemOptions options) =>
+        error is AggregateError aggregate
+            ? aggregate.Errors.SelectMany(inner => ServerFailures(inner, options))
+            : options.Resolve(error).Status == StatusCodes.Status500InternalServerError ? [error] : [];
+
     private static JsonTypeInfo ProblemTypeInfo(IServiceProvider? services, Type type)
     {
         var appOptions = services?.GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value.SerializerOptions;

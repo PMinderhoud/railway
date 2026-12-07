@@ -20,7 +20,7 @@ public sealed class OptionalRegistrationGenerator : IIncrementalGenerator
         var valueTypes = context.SyntaxProvider
             .CreateSyntaxProvider(
                 static (node, _) => node is GenericNameSyntax { Identifier.ValueText: "Optional", TypeArgumentList.Arguments.Count: 1 },
-                static (syntax, token) => ValueTypeOf(syntax.SemanticModel.GetSymbolInfo(syntax.Node, token).Symbol))
+                static (syntax, token) => ValueTypeOf(syntax.SemanticModel.GetSymbolInfo(syntax.Node, token).Symbol, syntax.SemanticModel.Compilation))
             .Where(static name => name is not null)
             .Collect();
 
@@ -38,7 +38,7 @@ public sealed class OptionalRegistrationGenerator : IIncrementalGenerator
     }
 
     /// <summary>The fully qualified value type of a closed <c>Railway.Optional&lt;X&gt;</c>, or null for anything else.</summary>
-    private static string? ValueTypeOf(ISymbol? symbol)
+    private static string? ValueTypeOf(ISymbol? symbol, Compilation compilation)
     {
         if (symbol is not INamedTypeSymbol { Name: "Optional", TypeArguments.Length: 1 } optional
             || !RailwayTypes.IsRailwayNamespace(optional.ContainingNamespace))
@@ -48,6 +48,10 @@ public sealed class OptionalRegistrationGenerator : IIncrementalGenerator
 
         var valueType = optional.TypeArguments[0];
         if (ContainsTypeParameter(valueType) || valueType.TypeKind == TypeKind.Error)
+            return null;
+
+        // A private or protected nested type cannot be named from the generated class; Register<X>() is then up to the user.
+        if (!compilation.IsSymbolAccessibleWithin(valueType, compilation.Assembly))
             return null;
 
         // Nullable reference annotations are left out: string and string? are one runtime type, one registration.

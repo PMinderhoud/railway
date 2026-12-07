@@ -7,6 +7,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
 ### Added
 
 - Async checks on `Optional<T>`, next to their sync forms: `ValidateAsync(value => Task<Result>)` for a rule
@@ -22,6 +24,17 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
   no longer makes a defensive copy.
 - The library's own code uses the C# 15 union idioms: it switches on a result itself rather than on its
   `Value`, and returns an `Ok` or an `Error` without wrapping it in a `Result`. No behaviour changes.
+
+### Fixed
+
+- An `Optional<X>` of a private or protected nested type no longer breaks the build: the generated JSON
+  registration could not see the type (CS0122). Such a type is now skipped; register it yourself with
+  `OptionalJsonConverters.Register<X>()`.
+- A problem response for an `AggregateError` that holds a server failure, such as an `UnexpectedError`, is a
+  500 that hides the messages, and each failure is logged. It was a 400 that listed the internal message and
+  logged nothing.
+- A `Retry-After` of more than 68 years no longer overflows into a negative header.
+- `RetryAsync` with a `BaseDelay` of zero no longer throws after 1,024 attempts.
 
 ## [0.6.0] - 2026-12-05
 
@@ -169,7 +182,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - Railway.AspNetCore: `error.ToProblem()` and `AddResultProblems()` with configurable status codes.
 - Publishing to GitHub Packages on version tags.
 
-[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/PMinderhoud/railway/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/PMinderhoud/railway/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/PMinderhoud/railway/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/PMinderhoud/railway/compare/v0.3.0...v0.4.0

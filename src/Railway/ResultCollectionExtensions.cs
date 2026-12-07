@@ -55,27 +55,8 @@ public static class ResultCollectionExtensions
         /// </summary>
         public Result<IReadOnlyList<T>> SequenceAll()
         {
-            ArgumentNullException.ThrowIfNull(results);
-            var values = new List<T>();
-            var errors = new List<Error>();
-            foreach (var result in results)
-            {
-                switch (result)
-                {
-                    case Ok<T> ok:
-                        values.Add(ok.Value);
-                        break;
-                    case Error error:
-                        errors.Add(error);
-                        break;
-                    default:
-                        throw ResultInternal.Empty();
-                }
-            }
-
-            return errors.Count == 0
-                ? new Ok<IReadOnlyList<T>>(values)
-                : ErrorAggregation.Combine(errors);
+            var (values, errors) = results.Partition();
+            return errors.Count == 0 ? new Ok<IReadOnlyList<T>>(values) : ErrorAggregation.Combine(errors);
         }
 
         /// <summary>Splits results into the values and the errors, without either blocking the other.</summary>

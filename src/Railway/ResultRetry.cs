@@ -57,17 +57,7 @@ public static class ResultRetry
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(step);
-            options = RetryPolicy.Validate(options);
-            for (int attempt = 1; ; attempt++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var result = await step(cancellationToken).ConfigureAwait(false);
-                if (result is not Error error
-                    || !await RetryPolicy.WaitAsync(error, attempt, options, cancellationToken).ConfigureAwait(false))
-                {
-                    return result;
-                }
-            }
+            return await RetryPolicy.RunAsync(step, result => result is Error error ? error : null, options, cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>RetryAsync for a step that does not take a cancellation token; the token still cancels the waits.</summary>
@@ -87,17 +77,7 @@ public static class ResultRetry
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(step);
-            options = RetryPolicy.Validate(options);
-            for (int attempt = 1; ; attempt++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var result = await step(cancellationToken).ConfigureAwait(false);
-                if (result is not Error error
-                    || !await RetryPolicy.WaitAsync(error, attempt, options, cancellationToken).ConfigureAwait(false))
-                {
-                    return result;
-                }
-            }
+            return await RetryPolicy.RunAsync(step, result => result is Error error ? error : null, options, cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>RetryAsync for a step without a value that does not take a cancellation token.</summary>
@@ -114,6 +94,20 @@ public static class ResultRetry
 
 internal static class RetryPolicy
 {
+    // The retry loop for Result<T> and Result alike; errorOf reads the error of either.
+    internal static async Task<TResult> RunAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> step, Func<TResult, Error?> errorOf, RetryOptions? options, CancellationToken cancellationToken)
+    {
+        options = Validate(options);
+        for (int attempt = 1; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = await step(cancellationToken).ConfigureAwait(false);
+            if (errorOf(result) is not { } error || !await WaitAsync(error, attempt, options, cancellationToken).ConfigureAwait(false))
+                return result;
+        }
+    }
+
     internal static RetryOptions Validate(RetryOptions? options)
     {
         options ??= RetryOptions.Default;
@@ -152,7 +146,8 @@ internal static class RetryPolicy
         if (retryAfter is { } asked)
             return asked > options.MaxDelay ? null : asked;
 
-        double ms = options.BaseDelay.TotalMilliseconds * Math.Pow(2, attempt - 1);
+        // 2^30 times any delay is past MaxDelay; a larger power overflows to infinity, and 0 × infinity is NaN.
+        double ms = options.BaseDelay.TotalMilliseconds * Math.Pow(2, Math.Min(attempt - 1, 30));
         if (options.Jitter)
             ms *= 0.5 + Random.Shared.NextDouble() * 0.5;
         return TimeSpan.FromMilliseconds(Math.Min(ms, options.MaxDelay.TotalMilliseconds));

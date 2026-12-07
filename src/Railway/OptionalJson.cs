@@ -114,7 +114,7 @@ public static class OptionalJsonConverters
             ? converter
             : throw new InvalidOperationException(
                 $"No JSON converter is registered for {Describe(optionalType)}. The Railway source generator registers " +
-                "every Optional<X> it finds in your code; for one it cannot see, such as an Optional<T> in generic code, " +
+                "every Optional<X> it finds in your code; for one it cannot see, such as an Optional<T> in generic code or of a private type, " +
                 $"call OptionalJsonConverters.Register<{optionalType.GetGenericArguments()[0].Name}>() at startup.");
 
     private static string Describe(Type optionalType) => $"Optional<{optionalType.GetGenericArguments()[0].Name}>";
