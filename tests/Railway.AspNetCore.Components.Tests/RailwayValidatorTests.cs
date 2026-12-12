@@ -190,11 +190,11 @@ public sealed class RailwayValidatorTests : IDisposable
     [Fact]
     public async Task Message_changes_the_message_for_the_whole_form()
     {
-        var form = Render(message: error => error.IsTransient ? "Probeer het later opnieuw" : RailwayValidator.DefaultMessage(error));
+        var form = Render(message: error => error.IsTransient ? "Please try again later" : RailwayValidator.DefaultMessage(error));
 
-        await Show(form, new AggregateError([new UnavailableError(), new ConflictError("Gewijzigd")]));
+        await Show(form, new AggregateError([new UnavailableError(), new ConflictError("Changed by someone else")]));
 
-        Assert.Equal(["Probeer het later opnieuw", "Gewijzigd"], Messages(form, "form-messages"));
+        Assert.Equal(["Please try again later", "Changed by someone else"], Messages(form, "form-messages"));
     }
 
     [Fact]

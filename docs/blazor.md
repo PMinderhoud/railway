@@ -91,7 +91,7 @@ Each default is public, so a lambda can handle its own cases and fall back to it
 ```razor
 <RailwayValidator @ref="railway"
                   FieldName="@(field => field == "emailAddress" ? "Email" : RailwayValidator.DefaultFieldName(field))"
-                  Message="@(error => error.IsTransient ? "Probeer het later opnieuw" : RailwayValidator.DefaultMessage(error))" />
+                  Message="@(error => error.IsTransient ? "Please try again later" : RailwayValidator.DefaultMessage(error))" />
 ```
 
 Use `FieldName` also for a field the model does not have, when the form uses
