@@ -16,8 +16,8 @@ namespace Railway.AspNetCore.Components;
 /// </para>
 /// <para>
 /// A message for a field disappears when that field changes, and all messages disappear when the form is submitted
-/// again, so a stale server message never blocks the next submit. The component uses no reflection, so it works with
-/// trimming and native AOT.
+/// again, so a stale server message never blocks the next submit. The component uses no reflection, so it adds no
+/// trim or AOT warnings of its own.
 /// </para>
 /// </remarks>
 public sealed class RailwayValidator : ComponentBase, IDisposable

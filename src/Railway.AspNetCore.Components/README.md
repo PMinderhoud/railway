@@ -13,7 +13,7 @@ Each field of a `ValidationError` appears under its input, and every other error
     <InputText @bind-Value="model.Email" />
     <ValidationMessage For="() => model.Email" />
 
-    <ValidationSummary />
+    <ValidationSummary Model="model" />
 </EditForm>
 
 @code {
@@ -30,4 +30,4 @@ A field `"email"` from the API goes to `model.Email`. A name that is not a plain
 field's message disappears when the field changes, and all of them on the next submit.
 
 Requires .NET 11 and the `Railway` package. It works in Blazor WebAssembly, Server and static rendering, and
-uses no reflection, so it is safe with trimming and native AOT.
+uses no reflection, so it adds no trim or AOT warnings of its own.

@@ -198,6 +198,16 @@ public sealed class RailwayValidatorTests : IDisposable
     }
 
     [Fact]
+    public async Task Message_changes_the_message_of_a_validation_error_without_fields()
+    {
+        var form = Render(message: _ => "Please check the contact");
+
+        await Show(form, new ValidationError(new Dictionary<string, string[]>(), "The contact is invalid"));
+
+        Assert.Equal(["Please check the contact"], Messages(form, "form-messages"));
+    }
+
+    [Fact]
     public void Outside_an_EditForm_it_throws()
     {
         var exception = Assert.Throws<InvalidOperationException>(() => _context.Render<RailwayValidator>());

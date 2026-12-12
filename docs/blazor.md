@@ -64,14 +64,17 @@ messages included.
 A field name goes to the property of the same name with its first letter in upper case, so `"email"`
 becomes `Email` and `"firstName"` becomes `FirstName`. That matches the camelCase names that
 `Railway.AspNetCore` and the JSON web defaults send. The component uses no reflection: it does not check
-that the model has the property, and it does not look inside nested objects, so it works with trimming and
-native AOT. A name that is not a plain identifier therefore goes to the whole form.
+that the model has the property, and it does not look inside nested objects, so it adds no trim or AOT
+warnings of its own. A name that is not a plain identifier therefore goes to the whole form. (Blazor itself
+still sets component parameters by reflection, and the native AOT compiler warns about that in any app that
+renders components.)
 
 ## When the messages go away
 
 - **Changing a field** removes the server's message for that field. The other messages stay.
 - **Submitting again** removes all of them, before the form is validated, so a message from the last
-  attempt never blocks the next one.
+  attempt never blocks the next one. That is when the form is validated, so it holds with `OnValidSubmit`
+  and `OnInvalidSubmit`. With `OnSubmit`, call `editContext.Validate()` or `Clear()` yourself.
 - **`Show`** replaces what an earlier call showed, and **`Clear()`** removes everything the component shows.
 
 The messages of `DataAnnotationsValidator`, or of any other validator, stay as they are: each validator
