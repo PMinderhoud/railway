@@ -19,7 +19,8 @@ dotnet test Railway.slnx -c Release --no-build
 ## Layout
 
 - `src/Railway`: `Result<T>`, `Result`, `Error` and its standard subtypes, `Optional<T>`, and the Railway methods.
-- `src/Railway.AspNetCore`, `src/Railway.AspNetCore.OpenApi`, `src/Railway.Http`: integrations.
+- `src/Railway.AspNetCore`, `src/Railway.AspNetCore.Components`, `src/Railway.AspNetCore.OpenApi`,
+  `src/Railway.Http`: integrations.
 - `src/Railway.Generators`: the analyzers (ROP rules) and source generators. It targets netstandard2.0, so it can't
   use .NET 11 APIs, and new rules go in `AnalyzerReleases.Unshipped.md`.
 - `samples/`: a Minimal API and its client, which the docs point to. Keep them compiling as the API changes.

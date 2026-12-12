@@ -1,8 +1,9 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <!--
-    A console app that calls the contacts sample's API through Railway.Http. CI builds it with the rest of
-    the solution, so the code the docs point to keeps compiling as the library changes.
+    A console app that calls the contacts sample's API through Railway.Http, plus ContactForm.razor: the same
+    create in a Blazor form, with RailwayValidator. CI builds it with the rest of the solution, so the code the
+    docs point to keeps compiling as the library changes. The Razor SDK only compiles the .razor file.
   -->
 
   <PropertyGroup>
@@ -15,6 +16,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Railway.Http\Railway.Http.csproj" />
+    <ProjectReference Include="..\..\src\Railway.AspNetCore.Components\Railway.AspNetCore.Components.csproj" />
+    <!-- EditForm and the inputs, as a Blazor app has them. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
     <!-- The analyzers, as a package reference to Railway would bring them. -->
     <ProjectReference Include="..\..\src\Railway.Generators\Railway.Generators.csproj"
                       OutputItemType="Analyzer"

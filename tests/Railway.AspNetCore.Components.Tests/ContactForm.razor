@@ -1,0 +1,37 @@
+@* The form the tests render: the way an app uses RailwayValidator, next to DataAnnotationsValidator. *@
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+
+<EditForm Model="Model" OnValidSubmit="() => Submitted++">
+    <DataAnnotationsValidator />
+    <RailwayValidator @ref="Validator" FieldName="FieldName" Message="Message" />
+
+    <InputText id="name" @bind-Value="Model.Name" />
+    <div id="name-messages"><ValidationMessage For="() => Model.Name" /></div>
+
+    <InputText id="email" @bind-Value="Model.Email" />
+    <div id="email-messages"><ValidationMessage For="() => Model.Email" /></div>
+
+    <div id="form-messages"><ValidationSummary Model="Model" /></div>
+    <div id="all-messages"><ValidationSummary /></div>
+</EditForm>
+
+@code {
+    public RailwayValidator Validator = default!;
+
+    public int Submitted { get; private set; }
+
+    [Parameter] public ContactModel Model { get; set; } = new();
+
+    [Parameter] public Func<string, string?>? FieldName { get; set; }
+
+    [Parameter] public Func<Railway.Error, string>? Message { get; set; }
+
+    public sealed class ContactModel
+    {
+        [Required(ErrorMessage = "Name is required")]
+        public string? Name { get; set; } = "Ada";
+
+        public string? Email { get; set; }
+    }
+}

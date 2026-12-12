@@ -73,3 +73,6 @@ Add [`Result.TimeoutAsync`](methods.md#time-limits) inside it for a limit per at
 
 The [client sample](../samples/Railway.Samples.Contacts.Client) does this against a real API, with a
 time limit per attempt, and shows why it does not retry a create.
+
+In a Blazor app, [`RailwayValidator`](blazor.md) shows the error in the form: a `ValidationError` from a
+400 puts each message under its input.

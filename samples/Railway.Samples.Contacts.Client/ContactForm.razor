@@ -1,0 +1,54 @@
+@* The create from Program.cs, in a Blazor form. The API checks the fields; RailwayValidator shows its answer. *@
+@using Microsoft.AspNetCore.Components.Forms
+@using Railway
+@using Railway.AspNetCore.Components
+
+<EditForm Model="model" OnValidSubmit="SaveAsync">
+    <DataAnnotationsValidator />
+    <RailwayValidator @ref="railway" />
+
+    <label>First name <InputText @bind-Value="model.FirstName" /></label>
+    <ValidationMessage For="() => model.FirstName" />
+
+    <label>Last name <InputText @bind-Value="model.LastName" /></label>
+    <ValidationMessage For="() => model.LastName" />
+
+    <label>Email <InputText @bind-Value="model.Email" /></label>
+    <ValidationMessage For="() => model.Email" />
+
+    @* Errors that are not about one field, such as a 409 or a 503. *@
+    <ValidationSummary Model="model" />
+
+    <button type="submit">Save</button>
+</EditForm>
+
+@code {
+    private readonly ContactFormModel model = new();
+    private RailwayValidator railway = default!;
+
+    [Parameter, EditorRequired]
+    public ContactsClient Contacts { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<ContactSummary> Created { get; set; }
+
+    // A 400 from the API comes back as a ValidationError with "firstName", "lastName" and "email": each
+    // message appears under the input of the same name. Any other error appears in the summary.
+    private Task SaveAsync() =>
+        Contacts.CreateAsync(new CreateContact(model.FirstName, model.LastName, model.Email), CancellationToken.None)
+            .SwitchAsync(
+                created => Created.InvokeAsync(created),
+                error =>
+                {
+                    railway.Show(error);
+                    return Task.CompletedTask;
+                });
+
+    // The inputs need settable properties, so the form has its own model rather than CreateContact.
+    private sealed class ContactFormModel
+    {
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        public string? Email { get; set; }
+    }
+}

@@ -7,6 +7,16 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-12
+
+### Added
+
+- A new package, `Railway.AspNetCore.Components`, with `RailwayValidator` for Blazor forms. Put it in an
+  `EditForm` next to `DataAnnotationsValidator` and call `Show(error)`: each field of a `ValidationError`
+  appears under its input, any other error in the `ValidationSummary`. A field's message goes away when the
+  field changes, all of them on the next submit. It uses no reflection, so it adds no
+  trim or AOT warnings of its own.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
@@ -182,7 +192,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - Railway.AspNetCore: `error.ToProblem()` and `AddResultProblems()` with configurable status codes.
 - Publishing to GitHub Packages on version tags.
 
-[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/PMinderhoud/railway/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/PMinderhoud/railway/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/PMinderhoud/railway/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/PMinderhoud/railway/compare/v0.4.0...v0.5.0
