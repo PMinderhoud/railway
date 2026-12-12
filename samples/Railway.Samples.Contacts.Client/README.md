@@ -43,6 +43,9 @@ What to look at, in [`ContactsClient.cs`](ContactsClient.cs):
 - **Errors keep their type**: the 404 comes back as a `NotFoundError`, the 400 as one `ValidationError`
   with every field, so [`Program.cs`](Program.cs) can `switch` on them.
 - **JSON is source-generated**, so the client also works with native AOT.
+- **The same create in a Blazor form**: [`ContactForm.razor`](ContactForm.razor) calls `CreateAsync` and
+  passes a failure to `RailwayValidator`, which puts "Last name is required" under the last name input and
+  a 503 in the summary. The console app does not render it; CI compiles it, so it matches the library.
 
 With the API stopped, the reads end with "did not answer in time" rather than "cannot be reached": on
 Windows a refused connection to `localhost` takes about two seconds, and each attempt is limited to

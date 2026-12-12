@@ -28,6 +28,7 @@ Requires .NET 11 (C# 15).
 dotnet add package Railway
 dotnet add package Railway.AspNetCore   # for web apps
 dotnet add package Railway.Http         # for calling an API with HttpClient
+dotnet add package Railway.AspNetCore.Components   # for showing errors in a Blazor form
 dotnet add package Railway.AspNetCore.OpenApi   # for Optional<T> in an OpenAPI document
 ```
 
@@ -39,6 +40,7 @@ The packages are on GitHub Packages, which needs a one-time `nuget.config` and t
 | `Railway` | `Result<T>`, `Result`, `Ok`, `Error` and the standard errors, every chain method, `Optional<T>` for PATCH, analyzers ROP001 to ROP005 |
 | `Railway.AspNetCore` | `ToHttpResult()` / `ToHttpCreated(…)` to end a chain as a response, `error.ToHttpProblem()`, `AddResultProblems()` for status codes |
 | `Railway.Http` | `ToResultAsync()` on an `HttpClient` response: the value, or the matching error from the status and ProblemDetails body |
+| `Railway.AspNetCore.Components` | `RailwayValidator`: shows an `Error` in a Blazor `EditForm`, each `ValidationError` field under its input |
 | `Railway.AspNetCore.OpenApi` | `AddOptionalSupport()`: describes `Optional<T>` properties in the OpenAPI document |
 
 ## Documentation
@@ -53,6 +55,7 @@ The packages are on GitHub Packages, which needs a one-time `nuget.config` and t
 | [Errors](docs/errors.md) | the standard errors, your own errors, transient errors, exceptions |
 | [ASP.NET Core](docs/aspnetcore.md) | ending an endpoint, the problem response, status codes |
 | [HttpClient](docs/http.md) | calling an API: the response as a `Result`, status codes, retries |
+| [Blazor forms](docs/blazor.md) | `RailwayValidator`: an error in an `EditForm`, each field under its input |
 | [Optional](docs/optional.md) | `Optional<T>` for PATCH: provided, cleared or left out; JSON, AOT and OpenAPI |
 | [Analyzers](docs/analyzers/README.md) | what ROP001 to ROP005 catch and how to fix it |
 

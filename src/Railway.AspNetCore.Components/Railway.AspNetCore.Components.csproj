@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Railway.AspNetCore.Components</RootNamespace>
+    <PackageId>Railway.AspNetCore.Components</PackageId>
+    <Description>Blazor integration for Railway: show an Error in an EditForm, with each ValidationError field under its input and every other error in the ValidationSummary.</Description>
+    <PackageTags>result;railway;rop;blazor;validation;editform</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- A public member without an XML comment fails the build, so IntelliSense never shows an empty tooltip. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Runs in Blazor WebAssembly too, so the browser analyzer flags APIs that are not there. -->
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- A package rather than the ASP.NET Core shared framework, which Blazor WebAssembly does not have. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.Forms" />
+    <ProjectReference Include="..\Railway\Railway.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

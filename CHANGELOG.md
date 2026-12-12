@@ -7,6 +7,13 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- A new package, `Railway.AspNetCore.Components`, with `RailwayValidator` for Blazor forms. Put it in an
+  `EditForm` next to `DataAnnotationsValidator` and call `Show(error)`: each field of a `ValidationError`
+  appears under its input, any other error in the `ValidationSummary`. A field's message goes away when the
+  field changes, all of them on the next submit. It uses no reflection, so it works with trimming and AOT.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
