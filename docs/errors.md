@@ -10,7 +10,7 @@ for the user. Match on the error's *type* in your code, not on its code.
 | `ValidationError` | `validation` | 400 | | `Fields` (field name → messages) |
 | `UnauthorizedError` | `unauthorized` | 401 | | |
 | `ForbiddenError` | `forbidden` | 403 | | |
-| `NotFoundError` | `not_found` | 404 | | `Resource`, `Id` |
+| `NotFoundError` | `not_found` | 404 | | `Resource`, `Id` (pass an `int`, `long`, `Guid` or `string`) |
 | `ConflictError` | `conflict` | 409 | | |
 | `BusinessRuleError` | `business_rule` | 422 | | `Rule` |
 | `RateLimitedError` | `rate_limited` | 429 | yes | `RetryAfter` |
@@ -69,7 +69,9 @@ register it.
 
 `CombineAll`, `SequenceAll` and `TraverseAll` collect every error. If all of them are
 `ValidationError`s they are merged into one `ValidationError` with every field. Any other mix becomes
-an `AggregateError`, whose `Errors` lists them and whose HTTP response lists each code and message.
+an `AggregateError`, whose `Errors` lists them. Its HTTP response lists each error with its code, its
+message and its details, such as the fields of a `ValidationError`, and [Railway.Http](http.md) reads
+each back into its own type.
 If one of them is a server failure, such as an `UnexpectedError`, the response is a 500 that hides
 them all, like any unexpected error, and each failure is logged.
 

@@ -142,4 +142,47 @@ public class HttpResultTests
         var failed = await Response(HttpStatusCode.Forbidden).ToResultAsync();
         Assert.IsType<ForbiddenError>(failed.Value);
     }
+
+    [Theory]
+    [InlineData("int", "42", 42)]
+    [InlineData("long", "9000000000", 9000000000L)]
+    [InlineData("string", "007", "007")]
+    [InlineData("int", "abc", "abc")]
+    [InlineData("long", "1.5", "1.5")]
+    [InlineData("guid", "not-a-guid", "not-a-guid")]
+    [InlineData("decimal", "1.5", "1.5")]
+    [InlineData(null, "42", "42")]
+    public async Task A_404_reads_the_id_in_its_idType_and_keeps_anything_else_as_a_string(string? idType, string id, object expected)
+    {
+        string type = idType is null ? "" : ",\"idType\":\"" + idType + "\"";
+        var result = await Response(HttpStatusCode.NotFound, $$"""{"title":"Not here","resource":"Order","id":"{{id}}"{{type}}}""")
+            .ToResultAsync(TestJson.Default.Order);
+
+        var error = ErrorOf<NotFoundError>(result);
+        Assert.Equal("Order", error.Resource);
+        Assert.Equal(expected, error.Id);
+        Assert.Equal("Not here", error.Message);
+    }
+
+    [Fact]
+    public async Task A_404_reads_a_guid_id()
+    {
+        var id = Guid.NewGuid();
+        var result = await Response(HttpStatusCode.NotFound, $$"""{"resource":"Order","id":"{{id}}","idType":"guid"}""")
+            .ToResultAsync(TestJson.Default.Order);
+
+        Assert.Equal(id, ErrorOf<NotFoundError>(result).Id);
+    }
+
+    [Fact]
+    public async Task An_aggregate_with_an_unknown_code_keeps_it_as_a_plain_error()
+    {
+        var result = await Response(HttpStatusCode.BadRequest, """{"errors":[{"code":"quota","message":"Quota exceeded"},{"code":"conflict"}]}""")
+            .ToResultAsync(TestJson.Default.Order);
+
+        var errors = ErrorOf<AggregateError>(result).Errors;
+        Assert.Equal(typeof(Error), errors[0].GetType());
+        Assert.Equal(("quota", "Quota exceeded"), (errors[0].Code, errors[0].Message));
+        Assert.IsType<ConflictError>(errors[1]);
+    }
 }

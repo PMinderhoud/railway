@@ -7,6 +7,24 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+### Fixed
+
+- An `AggregateError` no longer loses the details of its errors over HTTP. The response lists each error
+  with its details (`fields`, `rule`, `resource`, `id`, `idType`, `retryAfter`, and nested `errors`), and
+  `Railway.Http` reads each back into its own type. A form whose fields and a rule both fail now shows each
+  field message under its field in `RailwayValidator`, instead of one message in the summary.
+
+### Added
+
+- A 404 response carries the `resource`, `id` and `idType` of the `NotFoundError`, and `Railway.Http` reads
+  them back. `idType` is `int`, `long`, `guid` or `string`; the id comes back in that type, and as a string
+  when it does not fit.
+
+### Changed
+
+- `ResultProblemOptions.Default` is internal. It was public and could be changed, which changed the
+  mappings for every app in the process. Use `AddResultProblems(options => options.Map<…>(…))`.
+
 ## [0.8.0] - 2026-12-12
 
 ### Added

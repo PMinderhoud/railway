@@ -60,7 +60,7 @@ internal static class HttpErrors
             400 => new ValidationError(problem.Fields ?? new Dictionary<string, string[]>(), message),
             401 => new UnauthorizedError(message),
             403 => new ForbiddenError(message),
-            404 => NotFound(response, message),
+            404 => NotFound(response, problem, message),
             408 or 504 => new TimeoutError(message),
             409 => new ConflictError(message),
             422 => new BusinessRuleError(problem.Rule ?? "unprocessable", message),
@@ -73,8 +73,11 @@ internal static class HttpErrors
         };
     }
 
-    private static NotFoundError NotFound(HttpResponseMessage response, string? message)
+    private static NotFoundError NotFound(HttpResponseMessage response, Problem problem, string? message)
     {
+        if (problem.Resource is { } resource)
+            return new NotFoundError(resource, Problem.ParseId(problem.Id, problem.IdType), message);
+
         string path = response.RequestMessage?.RequestUri is { } uri
             ? (uri.IsAbsoluteUri ? uri.AbsolutePath : uri.OriginalString)
             : "The resource";
@@ -98,9 +101,10 @@ internal static class HttpErrors
     /// <summary>The fields of a ProblemDetails body that map onto Railway errors; all null without a readable body.</summary>
     private sealed record Problem(
         string? Title, string? Detail, string? Code, string? Rule,
+        string? Resource, string? Id, string? IdType,
         IReadOnlyDictionary<string, string[]>? Fields, IReadOnlyList<Error>? Errors)
     {
-        private static readonly Problem None = new(null, null, null, null, null, null);
+        private static readonly Problem None = new(null, null, null, null, null, null, null, null, null);
 
         internal static async Task<Problem> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
@@ -121,6 +125,7 @@ internal static class HttpErrors
                     JsonElement errors = root.TryGetProperty("errors", out var e) ? e : default;
                     return new Problem(
                         String(root, "title"), String(root, "detail"), String(root, "code"), String(root, "rule"),
+                        String(root, "resource"), String(root, "id"), String(root, "idType"),
                         errors.ValueKind == JsonValueKind.Object ? ReadFields(errors) : null,
                         errors.ValueKind == JsonValueKind.Array ? ReadErrors(errors) : null);
                 }
@@ -152,11 +157,67 @@ internal static class HttpErrors
             return fields;
         }
 
-        /// <summary>An aggregate problem's <c>errors</c>: a list of code and message.</summary>
+        /// <summary>An aggregate problem's <c>errors</c>: a list of errors, each read back into its own type.</summary>
         private static List<Error> ReadErrors(JsonElement errors) =>
             errors.EnumerateArray()
                 .Where(e => e.ValueKind == JsonValueKind.Object)
-                .Select(e => new Error(String(e, "code") ?? "unknown", String(e, "message") ?? ""))
+                .Select(ReadError)
                 .ToList();
+
+        /// <summary>
+        /// One error of an aggregate problem, by its code: the standard errors get their own type and details back,
+        /// any other code becomes a plain <see cref="Error"/>.
+        /// </summary>
+        private static Error ReadError(JsonElement error)
+        {
+            string code = String(error, "code") ?? "unknown";
+            string? message = String(error, "message");
+            return code switch
+            {
+                "validation" => new ValidationError(
+                    error.TryGetProperty("fields", out var fields) && fields.ValueKind == JsonValueKind.Object
+                        ? ReadFields(fields)
+                        : new Dictionary<string, string[]>(),
+                    message),
+                "business_rule" => new BusinessRuleError(String(error, "rule") ?? "unprocessable", message),
+                "not_found" => new NotFoundError(
+                    String(error, "resource") ?? "The resource",
+                    ParseId(String(error, "id"), String(error, "idType")),
+                    message),
+                "conflict" => new ConflictError(message),
+                "unauthorized" => new UnauthorizedError(message),
+                "forbidden" => new ForbiddenError(message),
+                "timeout" => new TimeoutError(message),
+                "unavailable" => new UnavailableError(Seconds(error, "retryAfter"), message),
+                "rate_limited" => new RateLimitedError(Seconds(error, "retryAfter"), message),
+                "multiple" when error.TryGetProperty("errors", out var inner) && inner.ValueKind == JsonValueKind.Array =>
+                    new AggregateError(ReadErrors(inner)),
+                _ => new Error(code, message ?? string.Empty),
+            };
+        }
+
+        /// <summary>
+        /// The id in the type <paramref name="idType"/> names: <c>int</c>, <c>long</c> or <c>guid</c>. Text that does
+        /// not fit that type, an unknown type and a missing type all keep the id as a string.
+        /// </summary>
+        internal static object ParseId(string? id, string? idType)
+        {
+            if (id is null)
+                return string.Empty;
+
+            return idType switch
+            {
+                "int" when int.TryParse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) => value,
+                "long" when long.TryParse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) => value,
+                "guid" when Guid.TryParse(id, out var value) => value,
+                _ => id,
+            };
+        }
+
+        private static TimeSpan? Seconds(JsonElement error, string name) =>
+            error.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
+            && value.TryGetDouble(out var seconds) && seconds >= 0 && seconds < TimeSpan.MaxValue.TotalSeconds
+                ? TimeSpan.FromSeconds(seconds)
+                : null;
     }
 }

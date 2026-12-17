@@ -105,4 +105,54 @@ public class RoundTripTests
         Assert.Equal(new[] { ("conflict", "first"), ("not_found", "Order 7 was not found") },
             received.Errors.Select(e => (e.Code, e.Message)));
     }
+
+    public static TheoryData<object> Ids => new() { 7, 9_000_000_000L, Guid.Parse("3f2a1b4c-5d6e-4f70-8192-a3b4c5d6e7f8"), "007" };
+
+    [Theory]
+    [MemberData(nameof(Ids))]
+    public async Task A_not_found_keeps_its_resource_and_its_id_with_its_type(object id)
+    {
+        var received = Assert.IsType<NotFoundError>(await RoundTripAsync(new NotFoundError("Order", id)));
+
+        Assert.Equal("Order", received.Resource);
+        Assert.Equal(id, received.Id);
+        Assert.Equal(id.GetType(), received.Id.GetType());
+    }
+
+    [Fact]
+    public async Task A_not_found_with_another_id_type_keeps_its_id_as_text()
+    {
+        var received = Assert.IsType<NotFoundError>(await RoundTripAsync(new NotFoundError("Invoice", 1.5m)));
+
+        Assert.Equal("1.5", received.Id);
+    }
+
+    [Fact]
+    public async Task An_aggregate_error_keeps_the_type_and_details_of_each_error()
+    {
+        var orderId = Guid.NewGuid();
+        var sent = new AggregateError(
+        [
+            new ValidationError("email", "Required"),
+            new BusinessRuleError("customer.blocked", "The customer is blocked"),
+            new NotFoundError("Order", orderId),
+            new RateLimitedError(TimeSpan.FromSeconds(30)),
+            new AggregateError([new UnavailableError(TimeSpan.FromSeconds(5)), new TimeoutError()]),
+        ]);
+
+        var received = Assert.IsType<AggregateError>(await RoundTripAsync(sent));
+
+        Assert.Equal(5, received.Errors.Count);
+        Assert.Equal(new[] { "Required" }, Assert.IsType<ValidationError>(received.Errors[0]).Fields["email"]);
+        var rule = Assert.IsType<BusinessRuleError>(received.Errors[1]);
+        Assert.Equal(("customer.blocked", "The customer is blocked"), (rule.Rule, rule.Message));
+        var notFound = Assert.IsType<NotFoundError>(received.Errors[2]);
+        Assert.Equal(("Order", (object)orderId), (notFound.Resource, notFound.Id));
+        Assert.Equal(TimeSpan.FromSeconds(30), Assert.IsType<RateLimitedError>(received.Errors[3]).RetryAfter);
+        var inner = Assert.IsType<AggregateError>(received.Errors[4]);
+        Assert.Equal(TimeSpan.FromSeconds(5), Assert.IsType<UnavailableError>(inner.Errors[0]).RetryAfter);
+        Assert.IsType<TimeoutError>(inner.Errors[1]);
+        Assert.True(inner.IsTransient);
+        Assert.Equal(sent.Message, received.Message);
+    }
 }
