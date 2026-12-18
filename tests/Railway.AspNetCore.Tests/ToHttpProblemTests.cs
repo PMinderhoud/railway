@@ -122,6 +122,50 @@ public class ToHttpProblemTests
     }
 
     [Fact]
+    public async Task An_aggregate_error_writes_the_details_of_each_error()
+    {
+        var (_, body, _) = await ExecuteAsync(new AggregateError(
+        [
+            new ValidationError("email", "Required"),
+            new BusinessRuleError("customer.blocked"),
+            new NotFoundError("Order", 7),
+            new UnavailableError(TimeSpan.FromSeconds(1.2)),
+        ]));
+
+        var errors = body.GetProperty("errors");
+        Assert.Equal("Required", errors[0].GetProperty("fields").GetProperty("email")[0].GetString());
+        Assert.Equal("customer.blocked", errors[1].GetProperty("rule").GetString());
+        Assert.Equal("Order", errors[2].GetProperty("resource").GetString());
+        Assert.Equal("7", errors[2].GetProperty("id").GetString());
+        Assert.Equal("int", errors[2].GetProperty("idType").GetString());
+        Assert.Equal(2, errors[3].GetProperty("retryAfter").GetInt64());
+    }
+
+    [Theory]
+    [InlineData(7, "7", "int")]
+    [InlineData(7L, "7", "long")]
+    [InlineData("007", "007", "string")]
+    [InlineData(1.5, "1.5", "string")]
+    public async Task A_not_found_writes_its_resource_id_and_idType(object id, string text, string idType)
+    {
+        var (_, body, _) = await ExecuteAsync(new NotFoundError("Order", id));
+
+        Assert.Equal("Order", body.GetProperty("resource").GetString());
+        Assert.Equal(text, body.GetProperty("id").GetString());
+        Assert.Equal(idType, body.GetProperty("idType").GetString());
+    }
+
+    [Fact]
+    public async Task A_guid_id_is_written_with_idType_guid()
+    {
+        var id = Guid.NewGuid();
+        var (_, body, _) = await ExecuteAsync(new NotFoundError("Order", id));
+
+        Assert.Equal(id.ToString(), body.GetProperty("id").GetString());
+        Assert.Equal("guid", body.GetProperty("idType").GetString());
+    }
+
+    [Fact]
     public async Task An_aggregate_with_a_server_failure_is_a_500_that_hides_and_logs_it()
     {
         var crash = new InvalidOperationException("Connection string is wrong");
@@ -170,12 +214,14 @@ public class ToHttpProblemTests
     [InlineData(typeof(AggregateError))]
     [InlineData(typeof(ValidationError))]
     [InlineData(typeof(BusinessRuleError))]
+    [InlineData(typeof(NotFoundError))]
     public async Task The_problem_response_needs_no_reflection(Type type)
     {
         Error error = type.Name switch
         {
-            nameof(AggregateError) => new AggregateError([new ConflictError(), new TimeoutError()]),
+            nameof(AggregateError) => new AggregateError([new ConflictError(), new ValidationError("email", "Invalid"), new NotFoundError("Order", 7)]),
             nameof(ValidationError) => new ValidationError("email", "Invalid"),
+            nameof(NotFoundError) => new NotFoundError("Order", Guid.NewGuid()),
             _ => new BusinessRuleError("order.shipped"),
         };
 

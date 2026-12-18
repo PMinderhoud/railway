@@ -85,7 +85,7 @@ public sealed class ErrorResult : IResult, IEndpointMetadataProvider
         if (retryAfter is { } wait)
         {
             httpContext.Response.Headers.RetryAfter =
-                ((long)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                ErrorDetails.Seconds(wait).ToString(CultureInfo.InvariantCulture);
         }
 
         ProblemDetails problem = Error is ValidationError validation

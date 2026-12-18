@@ -41,7 +41,7 @@ body on a success status gives an `UnexpectedError`.
 | 400 | `ValidationError` with the fields from `errors`, or an `AggregateError` for a list of errors |
 | 401 | `UnauthorizedError` |
 | 403 | `ForbiddenError` |
-| 404 | `NotFoundError`, named after the requested path |
+| 404 | `NotFoundError` with the `resource` and `id` from the body, or named after the requested path |
 | 408, 504 | `TimeoutError` |
 | 409 | `ConflictError` |
 | 422 | `BusinessRuleError`, with the `rule` from the body |
@@ -49,6 +49,15 @@ body on a success status gives an `UnexpectedError`.
 | 502, 503 | `UnavailableError`, with `RetryAfter` from the header |
 | any other 5xx | `UnexpectedError` |
 | any other status | `Error` with the body's `code`, or `http_<status>` |
+
+In an `AggregateError`, each error comes back as its own type by its `code`, with its details: the
+fields of a `ValidationError`, the rule of a `BusinessRuleError`, the `RetryAfter` of an
+`UnavailableError` or `RateLimitedError`, and the resource and id of a `NotFoundError`. An unknown code
+becomes a plain `Error`. So `IsTransient` and retries work as on the server, and `RailwayValidator` shows
+each field message under its field.
+
+A `NotFoundError`'s id comes back as the type its `idType` names: `int`, `long` or `Guid`. An id that does
+not fit that type, or comes without one, stays a `string`.
 
 The message comes from the problem body's `title`, then `detail`; without a body, each error keeps its
 standard message. On a request:

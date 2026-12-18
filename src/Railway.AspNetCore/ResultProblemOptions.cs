@@ -16,8 +16,11 @@ public sealed class ResultProblemOptions
     private readonly Dictionary<Type, ErrorMapping> _mappings = new();
     private readonly ConcurrentDictionary<Type, ErrorMapping> _resolved = new();
 
-    /// <summary>The standard mappings, used when the app did not call <c>AddResultProblems</c>.</summary>
-    public static ResultProblemOptions Default { get; } = new();
+    /// <summary>
+    /// The standard mappings, used when the app registered no options. Internal, so no code can change the
+    /// mappings of every app in the process: an app changes its own through <c>AddResultProblems</c>.
+    /// </summary>
+    internal static ResultProblemOptions Default { get; } = new();
 
     /// <summary>Starts with the standard mappings, such as 404 for a <see cref="NotFoundError"/>; <c>Map</c> adds or replaces one.</summary>
     public ResultProblemOptions()
@@ -25,7 +28,14 @@ public sealed class ResultProblemOptions
         Map<ValidationError>(StatusCodes.Status400BadRequest);
         Map<UnauthorizedError>(StatusCodes.Status401Unauthorized);
         Map<ForbiddenError>(StatusCodes.Status403Forbidden);
-        Map<NotFoundError>(StatusCodes.Status404NotFound);
+        Map<NotFoundError>(StatusCodes.Status404NotFound,
+            static (error, problem) =>
+            {
+                var (id, idType) = ErrorDetails.FormatId(error.Id);
+                problem.Extensions["resource"] = error.Resource;
+                problem.Extensions["id"] = id;
+                problem.Extensions["idType"] = idType;
+            });
         Map<ConflictError>(StatusCodes.Status409Conflict);
         Map<BusinessRuleError>(StatusCodes.Status422UnprocessableEntity,
             static (error, problem) => problem.Extensions["rule"] = error.Rule);
@@ -37,25 +47,15 @@ public sealed class ResultProblemOptions
     }
 
     /// <summary>
-    /// The errors as a JSON array of <c>{ code, message }</c>. A <see cref="JsonElement"/>, not an anonymous
-    /// type: ASP.NET Core's own source-generated problem context knows it, so it also serializes with native AOT.
+    /// The errors as a JSON array of <c>{ code, message, … }</c>, with each error's own details, so a client can
+    /// rebuild every error. A <see cref="JsonElement"/>, not an anonymous type: ASP.NET Core's own source-generated
+    /// problem context knows it, so it also serializes with native AOT.
     /// </summary>
     private static JsonElement ErrorList(IReadOnlyList<Error> errors)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer))
-        {
-            writer.WriteStartArray();
-            foreach (var error in errors)
-            {
-                writer.WriteStartObject();
-                writer.WriteString("code", error.Code);
-                writer.WriteString("message", error.Message);
-                writer.WriteEndObject();
-            }
-
-            writer.WriteEndArray();
-        }
+            ErrorDetails.WriteList(writer, errors);
 
         using var document = JsonDocument.Parse(buffer.WrittenMemory);
         return document.RootElement.Clone();

@@ -99,7 +99,7 @@ minimal API endpoint. The problem response itself needs nothing extra.
 ## The problem response
 
 Every response carries the error's `code`; a `ValidationError` adds its fields as `errors`, a
-`BusinessRuleError` adds its `rule`:
+`BusinessRuleError` adds its `rule`, and a `NotFoundError` adds its `resource`, `id` and `idType`:
 
 ```json
 {
@@ -120,6 +120,30 @@ Every response carries the error's `code`; a `ValidationError` adds its fields a
 - **500 is logged and hidden**: the error, and the exception of an `UnexpectedError`, go to the log;
   the response only says "Something went wrong".
 - `RetryAfter` on `UnavailableError` and `RateLimitedError` becomes a `Retry-After` header.
+- **The id of a `NotFoundError` goes as text**, with `idType` saying what it was: `int`, `long`, `guid`
+  or `string`. Any other type goes as its text, with `idType` `string`. For a strongly-typed id, such as
+  `record struct OrderId(Guid Value)`, pass the underlying value: `new NotFoundError("Order", id.Value)`.
+  [Railway.Http](http.md) turns the id back into an `int`, `long` or `Guid`.
+
+### An AggregateError
+
+An `AggregateError` lists each error under `errors`, with its `code`, its `message` and the same details
+a response for that error alone has: `fields`, `rule`, `resource`, `id` and `idType`, and `retryAfter` in
+seconds. An `AggregateError` inside it lists its own `errors`. So a form whose fields and rule both fail
+keeps every field message:
+
+```json
+{
+  "title": "One or more fields are invalid; The customer is blocked",
+  "status": 400,
+  "errors": [
+    { "code": "validation", "message": "One or more fields are invalid",
+      "fields": { "email": [ "Email address is not valid" ] } },
+    { "code": "business_rule", "message": "The customer is blocked", "rule": "customer.blocked" }
+  ],
+  "code": "multiple"
+}
+```
 
 ## Status codes
 
