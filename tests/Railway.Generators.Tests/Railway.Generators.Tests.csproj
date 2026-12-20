@@ -13,11 +13,13 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\Railway.Generators\Railway.Generators.csproj" />
+    <ProjectReference Include="..\..\src\Railway.CodeFixes\Railway.CodeFixes.csproj" />
   </ItemGroup>
 
 </Project>

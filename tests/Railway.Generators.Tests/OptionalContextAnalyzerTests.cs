@@ -7,7 +7,7 @@ public class OptionalContextAnalyzerTests
 {
     // Railway's Optional, with its converter attribute, and a base for contexts: the JSON source generator does not run in
     // this test, so each context implements the members it would generate.
-    private const string Stubs = """
+    internal const string Stubs = """
         using System;
         using System.Collections.Generic;
         using System.Text.Json;
@@ -52,7 +52,7 @@ public class OptionalContextAnalyzerTests
         return test.RunAsync();
     }
 
-    private static DiagnosticResult Missing(int location, string context, string valueType, string root) =>
+    internal static DiagnosticResult Missing(int location, string context, string valueType, string root) =>
         new DiagnosticResult(OptionalContextAnalyzer.DiagnosticId, Microsoft.CodeAnalysis.DiagnosticSeverity.Warning)
             .WithLocation(location).WithArguments(context, valueType, root);
 

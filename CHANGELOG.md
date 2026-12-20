@@ -16,6 +16,9 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ### Added
 
+- Quick fixes in the IDE for two analyzers: ROP003 writes `_ = ` before an ignored result, and ROP005
+  adds the missing `[JsonSerializable(typeof(X))]` to the JSON context. They come in the `Railway`
+  package, in a new `Railway.CodeFixes.dll` next to the analyzers.
 - A 404 response carries the `resource`, `id` and `idType` of the `NotFoundError`, and `Railway.Http` reads
   them back. `idType` is `int`, `long`, `guid` or `string`; the id comes back in that type, and as a string
   when it does not fit.

@@ -6,7 +6,7 @@ namespace Railway.Generators.Tests;
 public class IgnoredResultAnalyzerTests
 {
     // Stand-ins for the Railway types and a few chain methods, in C# 14 extension blocks as the library has them.
-    private const string Stubs = """
+    internal const string Stubs = """
         using System;
         using System.Threading.Tasks;
 
@@ -45,7 +45,7 @@ public class IgnoredResultAnalyzerTests
         return test.RunAsync();
     }
 
-    private const string Service = """
+    internal const string Service = """
         using System.Threading.Tasks;
         using Railway;
 
