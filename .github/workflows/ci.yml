@@ -32,11 +32,12 @@ jobs:
       - name: Pack
         run: dotnet pack Railway.slnx --configuration Release --no-build --output artifacts
 
-      - name: Check that the package ships the analyzer
+      - name: Check that the package ships the analyzers and code fixes
         run: |
           VERSION=$(dotnet msbuild src/Railway/Railway.csproj -getProperty:Version)
           unzip -l "artifacts/Railway.$VERSION.nupkg"
           unzip -l "artifacts/Railway.$VERSION.nupkg" | grep -q "analyzers/dotnet/cs/Railway.Generators.dll"
+          unzip -l "artifacts/Railway.$VERSION.nupkg" | grep -q "analyzers/dotnet/cs/Railway.CodeFixes.dll"
           unzip -p "artifacts/Railway.$VERSION.nupkg" README.md | grep -q "For web apps, add"
           unzip -p "artifacts/Railway.AspNetCore.$VERSION.nupkg" README.md | grep -q "ASP.NET Core integration for"
           unzip -p "artifacts/Railway.Http.$VERSION.nupkg" README.md | grep -q "HttpClient integration for"

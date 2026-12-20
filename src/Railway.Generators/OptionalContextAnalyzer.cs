@@ -17,6 +17,9 @@ public sealed class OptionalContextAnalyzer : DiagnosticAnalyzer
 {
     public const string DiagnosticId = "ROP005";
 
+    /// <summary>The diagnostic property with the fully qualified name of the missing type, for the code fix.</summary>
+    public const string ValueTypeProperty = "ValueType";
+
     private static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
         title: "A JSON context lacks the value type of an Optional",
@@ -67,6 +70,8 @@ public sealed class OptionalContextAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(
                 Rule,
                 location,
+                ImmutableDictionary<string, string?>.Empty.Add(
+                    ValueTypeProperty, valueType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)),
                 type.Name,
                 valueType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                 root.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));

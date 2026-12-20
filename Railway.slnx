@@ -6,6 +6,7 @@
     <Project Path="src/Railway.AspNetCore.Components/Railway.AspNetCore.Components.csproj" />
     <Project Path="src/Railway.Http/Railway.Http.csproj" />
     <Project Path="src/Railway.Generators/Railway.Generators.csproj" />
+    <Project Path="src/Railway.CodeFixes/Railway.CodeFixes.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Railway.Tests/Railway.Tests.csproj" />
