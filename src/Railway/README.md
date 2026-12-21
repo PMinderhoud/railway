@@ -33,7 +33,9 @@ Requires .NET 11 (C# 15).
   [ROP002](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP002.md), [ROP003](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP003.md),
   [ROP004](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP004.md) and
   [ROP005](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP005.md), which catch the
-  mistakes that compile but turn a failure into a success.
+  mistakes that compile but turn a failure into a success, and
+  [ROP006](https://github.com/PMinderhoud/railway/blob/main/docs/analyzers/ROP006.md), which suggests
+  `Ensure` for a rule written as a step.
 
 For web apps, add [Railway.AspNetCore](https://github.com/PMinderhoud/railway/blob/main/docs/aspnetcore.md)
 to return a chain straight from an endpoint.

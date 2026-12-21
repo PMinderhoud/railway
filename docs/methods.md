@@ -38,14 +38,31 @@ Result<string> email = FindUser(id)        // Result<User>
 
 ## Ensure
 
-Checks a rule and switches to the red track when it does not hold:
+Checks a rule and switches to the red track when it does not hold. The first argument is the rule the
+value must meet; the second is the error for when it does not. The error comes in two forms:
 
 ```csharp
-.Ensure(user => user.IsActive, new BusinessRuleError("user.inactive"))
+// An error. Written as new BusinessRuleError(...) here, it would be built on every call, also when the
+// rule holds; an error that already exists, such as this field, is ready to pass.
+static readonly Error UserInactive = new BusinessRuleError("user.inactive");
+.Ensure(user => user.IsActive, UserInactive)
+
+// A function that builds the error: called only when the rule fails, and it gets the value.
 .Ensure(order => !order.IsShipped, order => new BusinessRuleError("order.shipped", $"Order {order.Id} has already shipped"))
 ```
 
-The second form builds the error from the value, and only when the rule fails.
+| Use | When |
+| --- | --- |
+| the error itself | it already exists, such as a `static readonly` field, so there is nothing to build |
+| a function | the message uses the value, or building the error costs something; this is also the safe default |
+
+Both forms behave the same on the track; the difference is only when, and how often, the error is built.
+
+A `Check` or `Bind` whose lambda only returns an error or the value it was given is a rule written the
+long way round, such as `.Check(user => user.IsActive ? Result.Success : new BusinessRuleError("user.inactive"))`.
+[ROP006](analyzers/ROP006.md) suggests `Ensure`, and its quick fix rewrites it. The fix uses a function
+for a new error, so the error is still built only when the rule fails, as in the original, and passes an
+existing error as it is.
 
 ## Check
 
