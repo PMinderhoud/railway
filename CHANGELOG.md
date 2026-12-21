@@ -7,6 +7,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-21
+
 ### Fixed
 
 - An `AggregateError` no longer loses the details of its errors over HTTP. The response lists each error
@@ -16,6 +18,9 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 
 ### Added
 
+- Analyzer ROP006, with a quick fix: a lambda in `Check`, `CheckAsync`, `Bind` or `BindAsync` that
+  only returns an error or the value it was given is a rule, and the IDE suggests `Ensure` or
+  `EnsureAsync`. Its severity is Info, so it does not show in the build.
 - Quick fixes in the IDE for two analyzers: ROP003 writes `_ = ` before an ignored result, and ROP005
   adds the missing `[JsonSerializable(typeof(X))]` to the JSON context. They come in the `Railway`
   package, in a new `Railway.CodeFixes.dll` next to the analyzers.
@@ -213,7 +218,8 @@ they are always listed under **Changed** or **Removed**, marked **Breaking**.
 - Railway.AspNetCore: `error.ToProblem()` and `AddResultProblems()` with configurable status codes.
 - Publishing to GitHub Packages on version tags.
 
-[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/PMinderhoud/railway/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/PMinderhoud/railway/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/PMinderhoud/railway/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/PMinderhoud/railway/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/PMinderhoud/railway/compare/v0.5.0...v0.6.0

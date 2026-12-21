@@ -26,3 +26,11 @@ Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 ROP004  | Usage    | Warning  | OptionalSerializationAnalyzer
 ROP005  | Usage    | Warning  | OptionalContextAnalyzer
+
+## Release 0.9.0
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+ROP006  | Usage    | Info     | RuleAsStepAnalyzer
